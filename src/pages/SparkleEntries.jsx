@@ -1,0 +1,422 @@
+import { Link } from "react-router-dom";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { FaSearch, FaSort, FaSortUp, FaSortDown, FaEye, FaCheck, FaTimes, FaUndo, FaTrash } from "react-icons/fa";
+
+import CommonListLayout from "../Components/CommonListLayout";
+import CommonPageHeader from "../Components/CommonPageHeader";
+import CommonSearch from "../Components/CommonSearch";
+import CommonSelect from "../Components/CommonSelect";
+import CommonTable from "../Components/CommonTable";
+import CommonPagination from "../Components/CommonPagination";
+import { ContactAvatar } from "../Components/ContactAvatar";
+
+import api from "../api/axios";
+import { confirmDialog } from "../utilits/appSwal";
+import { getErrorText } from "../utilits/apiError";
+import { showError, showSuccess } from "../utilits/toast";
+import { formatDateTime } from "../utilits/dateFormat";
+import { ALL_ROWS_OPTION } from "../utilits/rowsPerPage";
+
+// Same look as the other list pages (Company Category styles) + Sparkle extras.
+import "../assets/CSS/CompanyCategory.css";
+import "../assets/CSS/SparkleInquiry.css";
+
+const ROWS_PER_PAGE_OPTIONS = [5, 10, 20, 50, 100].map((n) => ({ value: n, label: String(n) }));
+ROWS_PER_PAGE_OPTIONS.push(ALL_ROWS_OPTION);
+
+// ONE page used twice:
+//   mode="inquiry" -> Sparkle Inquiry : entries from the /sparkle form waiting for a decision (Fit / Unfit)
+//   mode="contact" -> Contact Book    : everyone marked Fit (Move back / Delete)
+const CONFIG = {
+  inquiry: {
+    title: "Sparkle Inquiry",
+    endpoint: "/inquiries",
+    dateLabel: "Submitted",
+    dateKey: "createdAt",
+    searchHint: "Search name, number, company...",
+    empty: "No pending inquiries. Entries submitted from the /sparkle form appear here.",
+  },
+  contact: {
+    title: "Contact Book",
+    endpoint: "/contact-book",
+    dateLabel: "Added",
+    dateKey: "decidedAt",
+    searchHint: "Search name, number, company...",
+    empty: "No contacts yet. Mark an inquiry as Fit to add it here.",
+  },
+};
+
+const SORTABLE_COLUMNS = ["fullName", "whatsappNumber", "area", "createdAt", "decidedAt"];
+
+const CONFIRM = {
+  fit: (n) => ({ title: "Mark as Fit?", text: `${n} will be moved to the Contact Book.`, confirmText: "Yes, Fit", tone: "info" }),
+  unfit: (n) => ({
+    title: "Mark as Unfit?",
+    text: `${n} will be removed from Sparkle Inquiry and will not be shown anywhere in this panel.`,
+    confirmText: "Yes, Unfit",
+    tone: "danger",
+  }),
+  back: (n) => ({ title: "Move back to Inquiry?", text: `${n} will be removed from the Contact Book and shown in Sparkle Inquiry again.`, confirmText: "Move back", tone: "warning" }),
+  delete: (n) => ({ title: "Delete contact?", text: `${n} will be deleted from the Contact Book.`, confirmText: "Delete", tone: "danger" }),
+};
+
+function Details({ entry, onClose }) {
+  const rows = [
+    ["WhatsApp", entry.whatsappNumber],
+    ["Company", entry.companyName],
+    ["Designation", entry.designation],
+    ["Category", entry.companyCategory],
+    ["Area", entry.area],
+    ["Address", entry.address],
+    ["Email", entry.email],
+    ["Instagram", entry.instagramId ? `https://instagram.com/${entry.instagramId}` : ""],
+    ["References", (entry.references || []).join(", ")],
+    ["Submitted", formatDateTime(entry.createdAt)],
+  ];
+  return (
+    <div className="sparkleInq__modalOverlay" onClick={onClose}>
+      <div className="sparkleInq__modal" onClick={(e) => e.stopPropagation()}>
+        <div className="sparkleInq__modalHead">
+          <h3>Details</h3>
+          <button type="button" className="sparkleInq__modalClose" onClick={onClose} aria-label="Close">
+            <FaTimes />
+          </button>
+        </div>
+        <div className="sparkleInq__modalPerson">
+          <ContactAvatar src={entry.profileImage} name={entry.fullName} size={72} />
+          <h4>{entry.fullName}</h4>
+        </div>
+        <dl className="sparkleInq__modalGrid">
+          {rows.map(([k, v]) => (
+            <div key={k}>
+              <dt>{k}</dt>
+              <dd>
+                {v ? (
+                  k === "Instagram" ? (
+                    <a href={v} target="_blank" rel="noreferrer">{v}</a>
+                  ) : (
+                    v
+                  )
+                ) : (
+                  "-"
+                )}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+    </div>
+  );
+}
+
+export default function SparkleEntries({ mode = "inquiry" }) {
+  const cfg = CONFIG[mode];
+
+  const [rows, setRows] = useState([]);
+  const [total, setTotal] = useState(0);
+  const [totalPages, setTotalPages] = useState(1);
+  const [stats, setStats] = useState({ pending: 0, fit: 0, unfit: 0 });
+  const [loading, setLoading] = useState(true);
+  const [listError, setListError] = useState(false);
+
+  const [currentPage, setCurrentPage] = useState(1);
+  const [rowsPerPage, setRowsPerPage] = useState(10);
+  const [searchTerm, setSearchTerm] = useState("");
+  const [search, setSearch] = useState("");
+  const [sortBy, setSortBy] = useState(cfg.dateKey);
+  const [sortOrder, setSortOrder] = useState("desc");
+  const [refreshKey, setRefreshKey] = useState(0);
+  const [view, setView] = useState(null);
+
+  const refresh = useCallback(() => setRefreshKey((k) => k + 1), []);
+
+  // Switching Inquiry <-> Contact Book starts a fresh list.
+  useEffect(() => {
+    setCurrentPage(1);
+    setSearchTerm("");
+    setSearch("");
+    setSortBy(cfg.dateKey);
+    setSortOrder("desc");
+    setRows([]);
+    setLoading(true);
+  }, [mode, cfg.dateKey]);
+
+  // Debounce the search box.
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setSearch(searchTerm.trim());
+      setCurrentPage(1);
+    }, 500);
+    return () => clearTimeout(timer);
+  }, [searchTerm]);
+
+  useEffect(() => {
+    let cancelled = false;
+    setLoading(true);
+
+    api
+      .get(cfg.endpoint, { params: { page: currentPage, limit: rowsPerPage, search, sortBy, sortOrder } })
+      .then((res) => {
+        if (cancelled) return;
+        const body = res.data || {};
+        setRows(body.data || []);
+        setTotal(body.pagination?.total || 0);
+        setTotalPages(body.pagination?.totalPages || 1);
+        setListError(false);
+      })
+      .catch(() => {
+        if (!cancelled) setListError(true);
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+
+    api
+      .get("/stats", { silent: true })
+      .then((res) => !cancelled && setStats(res.data?.data || { pending: 0, fit: 0, unfit: 0 }))
+      .catch(() => {});
+
+    return () => {
+      cancelled = true;
+    };
+  }, [cfg.endpoint, currentPage, rowsPerPage, search, sortBy, sortOrder, refreshKey]);
+
+  const handleSort = useCallback((field) => {
+    setSortBy((prevField) => {
+      if (prevField === field) {
+        setSortOrder((prevOrder) => (prevOrder === "asc" ? "desc" : "asc"));
+        return prevField;
+      }
+      setSortOrder("asc");
+      return field;
+    });
+    setCurrentPage(1);
+  }, []);
+
+  const runAction = useCallback(
+    async (row, action) => {
+      const ok = await confirmDialog(CONFIRM[action](row.fullName));
+      if (!ok) return;
+      try {
+        let res;
+        if (action === "fit" || action === "unfit") res = await api.patch(`/inquiries/${row._id}/decision`, { decision: action });
+        else if (action === "back") res = await api.patch(`/contact-book/${row._id}/move-back`);
+        else res = await api.delete(`/contact-book/${row._id}`);
+        showSuccess(res.data?.message || "Done.");
+      } catch (err) {
+        showError(getErrorText(err, "Action failed."));
+      }
+      setView(null);
+      if (rows.length === 1 && currentPage > 1) setCurrentPage((p) => p - 1);
+      else refresh();
+    },
+    [rows.length, currentPage, refresh]
+  );
+
+  const renderSortableHeader = useCallback(
+    (label, field) => (
+      <span
+        className="companyCategoryPage__sortHeader"
+        role="button"
+        tabIndex={0}
+        aria-label={`Sort by ${label}`}
+        onClick={() => handleSort(field)}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            handleSort(field);
+          }
+        }}
+      >
+        <span className={`companyCategoryPage__sortIcon ${sortBy === field ? "companyCategoryPage__sortIconActive" : ""}`}>
+          {sortBy === field ? sortOrder === "asc" ? <FaSortUp /> : <FaSortDown /> : <FaSort />}
+        </span>
+        {label}
+      </span>
+    ),
+    [sortBy, sortOrder, handleSort]
+  );
+
+  const columns = useMemo(() => {
+    const col = (key, label, extra = {}) => {
+      const isSortable = SORTABLE_COLUMNS.includes(key);
+      return { key, label: isSortable ? renderSortableHeader(label, key) : label, ...(isSortable ? { sortable: false } : {}), ...extra };
+    };
+
+    return [
+      col("fullName", "Name", {
+        render: (row) => (
+          <span className="sparkleInq__person">
+            <ContactAvatar src={row.profileImage} name={row.fullName} size={38} />
+            <span>
+              {row.fullName}
+              {row.email && <span className="sparkleInq__sub">{row.email}</span>}
+            </span>
+          </span>
+        ),
+      }),
+      col("whatsappNumber", "WhatsApp", {
+        render: (row) => (
+          <a href={`https://wa.me/91${row.whatsappNumber}`} target="_blank" rel="noreferrer">
+            {row.whatsappNumber}
+          </a>
+        ),
+      }),
+      col("companyName", "Company", {
+        sortable: false,
+        render: (row) =>
+          row.companyName || row.designation ? (
+            <span>
+              {row.companyName || "-"}
+              {row.designation && <span className="sparkleInq__sub">{row.designation}</span>}
+            </span>
+          ) : (
+            <span className="sparkleInq__muted">-</span>
+          ),
+      }),
+      col("companyCategory", "Category", { sortable: false, render: (row) => row.companyCategory || "-" }),
+      col("area", "Area", { render: (row) => row.area || "-" }),
+      col("references", "Reference", {
+        sortable: false,
+        render: (row) => (row.references?.length ? row.references.join(", ") : "-"),
+      }),
+      col(cfg.dateKey, cfg.dateLabel, { render: (row) => formatDateTime(row[cfg.dateKey]) }),
+      {
+        key: "actions",
+        label: "Action",
+        sortable: false,
+        render: (row) => (
+          <span className="sparkleInq__actions">
+            <button type="button" className="sparkleInq__btn sparkleInq__btn--view" title="View" aria-label={`View ${row.fullName}`} onClick={() => setView(row)}>
+              <FaEye />
+            </button>
+            {mode === "inquiry" ? (
+              <>
+                <button type="button" className="sparkleInq__btn sparkleInq__btn--fit" title="Fit" aria-label={`Mark ${row.fullName} Fit`} onClick={() => runAction(row, "fit")}>
+                  <FaCheck />
+                </button>
+                <button type="button" className="sparkleInq__btn sparkleInq__btn--unfit" title="Unfit" aria-label={`Mark ${row.fullName} Unfit`} onClick={() => runAction(row, "unfit")}>
+                  <FaTimes />
+                </button>
+              </>
+            ) : (
+              <>
+                <button type="button" className="sparkleInq__btn sparkleInq__btn--back" title="Move back to Inquiry" aria-label={`Move ${row.fullName} back`} onClick={() => runAction(row, "back")}>
+                  <FaUndo />
+                </button>
+                <button type="button" className="sparkleInq__btn sparkleInq__btn--unfit" title="Delete" aria-label={`Delete ${row.fullName}`} onClick={() => runAction(row, "delete")}>
+                  <FaTrash />
+                </button>
+              </>
+            )}
+          </span>
+        ),
+      },
+    ];
+  }, [renderSortableHeader, runAction, mode, cfg.dateKey, cfg.dateLabel]);
+
+  const startIndex = (currentPage - 1) * rowsPerPage;
+  const endIndex = Math.min(startIndex + rows.length, total);
+
+  const cards =
+    mode === "inquiry"
+      ? [
+          { label: "Pending", value: stats.pending, color: "#3b82c4" },
+          { label: "Fit (Contact Book)", value: stats.fit, color: "#2f9e57" },
+          { label: "Unfit", value: stats.unfit, color: "#d64545" },
+        ]
+      : [{ label: "Contacts", value: stats.fit, color: "#2f9e57" }];
+
+  return (
+    <CommonListLayout
+      pageClassName="companyCategoryPage__page"
+      mainAreaClassName="companyCategoryPage__mainArea"
+      contentClassName="companyCategoryPage__content"
+      headerTitle={cfg.title}
+      outsideMainArea={view && <Details entry={view} onClose={() => setView(null)} />}
+    >
+      <CommonPageHeader
+        containerClassName="companyCategoryPage__topRow"
+        title={cfg.title}
+        titleClassName="companyCategoryPage__pageTitle"
+        titleStyle={{ textAlign: "start", display: "block" }}
+        breadcrumb={
+          <div className="companyCategoryPage__breadcrumb">
+            <Link to="/dashboard" className="appBreadcrumbLink">Dashboard</Link>
+            <span>-</span>
+            <span className="companyCategoryPage__breadcrumbActive">{cfg.title}</span>
+          </div>
+        }
+      />
+
+      <div className="sparkleInq__stats sparkleInq__stats--auto">
+        {cards.map((card) => (
+          <div key={card.label} className="sparkleInq__stat sparkleInq__stat--static" style={{ "--sparkle-color": card.color }}>
+            <span className="sparkleInq__statLabel">
+              <span className="sparkleInq__dot" />
+              {card.label}
+            </span>
+            <span className="sparkleInq__statValue">{card.value}</span>
+          </div>
+        ))}
+      </div>
+
+      <div className="companyCategoryPage__tableCard appCard">
+        <div className="companyCategoryPage__tableControls">
+          <CommonSelect
+            className="companyCategoryPage__rowsSelect"
+            value={rowsPerPage}
+            onChange={(e) => {
+              setRowsPerPage(Number(e.target.value));
+              setCurrentPage(1);
+            }}
+            options={ROWS_PER_PAGE_OPTIONS}
+          />
+
+          <CommonSearch
+            containerClassName="companyCategoryPage__searchBox"
+            inputClassName="companyCategoryPage__searchInput"
+            icon={<FaSearch />}
+            type="text"
+            placeholder={cfg.searchHint}
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") e.preventDefault();
+            }}
+          />
+        </div>
+
+        <div className="sparkleInq__tableWrapper">
+          <CommonTable
+            columns={columns}
+            data={rows}
+            rowKey="_id"
+            loading={loading && rows.length === 0}
+            loadingMessage="Loading..."
+            error={listError}
+            errorMessage="Failed to load data."
+            emptyMessage={search ? "No results found." : cfg.empty}
+            tableClassName="companyCategoryPage__table"
+            thContentClassName="companyCategoryPage__thContent"
+            sortIconClassName="companyCategoryPage__sortIcon"
+          />
+        </div>
+
+        <CommonPagination
+          currentPage={currentPage}
+          totalPages={totalPages}
+          rangeStart={total === 0 ? 0 : startIndex + 1}
+          rangeEnd={endIndex}
+          totalItems={total}
+          showControls={total > rowsPerPage}
+          onPageSelect={(page) => setCurrentPage(page)}
+          onPrevious={() => currentPage > 1 && setCurrentPage(currentPage - 1)}
+          onNext={() => currentPage < totalPages && setCurrentPage(currentPage + 1)}
+          prevDisabled={currentPage === 1}
+          nextDisabled={currentPage === totalPages}
+        />
+      </div>
+    </CommonListLayout>
+  );
+}
