@@ -27,17 +27,15 @@
   gap: 10px;
 }
 
-/* Same round logo (with the soft ring) as the Login page, bigger so it is
-   clearly visible on the dark sidebar. */
+/* Full Sparkle emblem (City + "Sparkle" word) - shown whole, never cropped
+   into a circle. */
 .logoIcon {
-  width: 48px;
-  height: 48px;
-  border-radius: 50%;
-  object-fit: cover;
+  height: 54px;
+  width: auto;
+  max-width: 64px;
+  object-fit: contain;
   flex-shrink: 0;
-  box-shadow:
-    0 0 0 2px rgba(74, 144, 194, 0.35),
-    0 4px 12px rgba(0, 0, 0, 0.45);
+  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.5));
 }
 
 .logoText {

@@ -1,20 +1,21 @@
 import { Link } from "react-router-dom";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { FaSearch, FaSort, FaSortUp, FaSortDown, FaEye, FaCheck, FaTimes, FaUndo, FaTrash } from "react-icons/fa";
+import { FaSearch, FaSort, FaSortUp, FaSortDown, FaEye, FaCheck, FaTimes, FaUndo, FaTrash, FaFileExcel } from "react-icons/fa";
 
-import CommonListLayout from "../Components/CommonListLayout";
-import CommonPageHeader from "../Components/CommonPageHeader";
-import CommonSearch from "../Components/CommonSearch";
-import CommonSelect from "../Components/CommonSelect";
-import CommonTable from "../Components/CommonTable";
-import CommonPagination from "../Components/CommonPagination";
-import { ContactAvatar } from "../Components/ContactAvatar";
+import CommonListLayout from "../components/CommonListLayout";
+import CommonPageHeader from "../components/CommonPageHeader";
+import CommonSearch from "../components/CommonSearch";
+import CommonSelect from "../components/CommonSelect";
+import CommonTable from "../components/CommonTable";
+import CommonPagination from "../components/CommonPagination";
+import { ContactAvatar } from "../components/ContactAvatar";
 
 import api from "../api/axios";
 import { confirmDialog } from "../utilits/appSwal";
 import { getErrorText } from "../utilits/apiError";
 import { showError, showSuccess } from "../utilits/toast";
 import { formatDateTime } from "../utilits/dateFormat";
+import { saveBlob } from "../utilits/download";
 import { ALL_ROWS_OPTION } from "../utilits/rowsPerPage";
 
 // Same look as the other list pages (Company Category styles) + Sparkle extras.
@@ -54,6 +55,13 @@ const CONFIRM = {
     title: "Mark as Unfit?",
     text: `${n} will be removed from Sparkle Inquiry and will not be shown anywhere in this panel.`,
     confirmText: "Yes, Unfit",
+    tone: "danger",
+  }),
+  bulkFit: (n) => ({ title: `Mark ${n} as Fit?`, text: `${n} selected inquiries will be moved to the Contact Book.`, confirmText: "Yes, Fit all", tone: "info" }),
+  bulkUnfit: (n) => ({
+    title: `Mark ${n} as Unfit?`,
+    text: `${n} selected inquiries will be removed from Sparkle Inquiry and will not be shown anywhere in this panel.`,
+    confirmText: "Yes, Unfit all",
     tone: "danger",
   }),
   back: (n) => ({ title: "Move back to Inquiry?", text: `${n} will be removed from the Contact Book and shown in Sparkle Inquiry again.`, confirmText: "Move back", tone: "warning" }),
@@ -127,8 +135,59 @@ export default function SparkleEntries({ mode = "inquiry" }) {
   const [sortOrder, setSortOrder] = useState("desc");
   const [refreshKey, setRefreshKey] = useState(0);
   const [view, setView] = useState(null);
+  const [selected, setSelected] = useState([]); // ids ticked in the table (current page)
+  const [exporting, setExporting] = useState(false);
+  const [bulkBusy, setBulkBusy] = useState(false);
 
   const refresh = useCallback(() => setRefreshKey((k) => k + 1), []);
+
+  // A new page / search / sort / refresh / other list = start with nothing ticked.
+  useEffect(() => {
+    setSelected([]);
+  }, [mode, currentPage, rowsPerPage, search, sortBy, sortOrder, refreshKey]);
+
+  const allOnPageSelected = rows.length > 0 && rows.every((r) => selected.includes(r._id));
+  const toggleOne = useCallback((id) => setSelected((cur) => (cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id])), []);
+  const toggleAll = useCallback(() => setSelected(allOnPageSelected ? [] : rows.map((r) => r._id)), [allOnPageSelected, rows]);
+
+  // Fit / Unfit for every ticked inquiry in ONE request.
+  const runBulk = useCallback(
+    async (decision) => {
+      if (!selected.length || bulkBusy) return;
+      const ok = await confirmDialog(CONFIRM[decision === "fit" ? "bulkFit" : "bulkUnfit"](selected.length));
+      if (!ok) return;
+      setBulkBusy(true);
+      try {
+        const res = await api.patch("/inquiries/bulk-decision", { ids: selected, decision });
+        showSuccess(res.data?.message || "Done.");
+      } catch (err) {
+        showError(getErrorText(err, "Action failed."));
+      } finally {
+        setBulkBusy(false);
+      }
+      if (selected.length >= rows.length && currentPage > 1) setCurrentPage((p) => p - 1);
+      else refresh();
+    },
+    [selected, bulkBusy, rows.length, currentPage, refresh]
+  );
+
+  // Excel report: the ticked rows if any are ticked, otherwise everything matching the search.
+  const handleExport = useCallback(async () => {
+    if (exporting) return;
+    setExporting(true);
+    try {
+      const params = { search };
+      if (selected.length) params.ids = selected.join(",");
+      const res = await api.get(`${cfg.endpoint}/export`, { params, responseType: "blob", timeout: 120000 });
+      const stamp = new Date().toISOString().slice(0, 10);
+      saveBlob(res.data, `${mode === "inquiry" ? "sparkle-inquiry" : "sparkle-contact-book"}-${stamp}.xlsx`);
+      showSuccess("Report exported.");
+    } catch (err) {
+      showError("Failed to export the report.");
+    } finally {
+      setExporting(false);
+    }
+  }, [exporting, search, selected, cfg.endpoint, mode]);
 
   // Switching Inquiry <-> Contact Book starts a fresh list.
   useEffect(() => {
@@ -243,7 +302,33 @@ export default function SparkleEntries({ mode = "inquiry" }) {
       return { key, label: isSortable ? renderSortableHeader(label, key) : label, ...(isSortable ? { sortable: false } : {}), ...extra };
     };
 
+    const selectCol = {
+      key: "select",
+      sortable: false,
+      hideSortIcon: true,
+      label: (
+        <input
+          type="checkbox"
+          className="sparkleInq__check"
+          checked={allOnPageSelected}
+          onChange={toggleAll}
+          disabled={rows.length === 0}
+          aria-label="Select all on this page"
+        />
+      ),
+      render: (row) => (
+        <input
+          type="checkbox"
+          className="sparkleInq__check"
+          checked={selected.includes(row._id)}
+          onChange={() => toggleOne(row._id)}
+          aria-label={`Select ${row.fullName}`}
+        />
+      ),
+    };
+
     return [
+      selectCol,
       col("fullName", "Name", {
         render: (row) => (
           <span className="sparkleInq__person">
@@ -313,7 +398,7 @@ export default function SparkleEntries({ mode = "inquiry" }) {
         ),
       },
     ];
-  }, [renderSortableHeader, runAction, mode, cfg.dateKey, cfg.dateLabel]);
+  }, [renderSortableHeader, runAction, mode, cfg.dateKey, cfg.dateLabel, allOnPageSelected, toggleAll, toggleOne, selected, rows.length]);
 
   const startIndex = (currentPage - 1) * rowsPerPage;
   const endIndex = Math.min(startIndex + rows.length, total);
@@ -385,7 +470,32 @@ export default function SparkleEntries({ mode = "inquiry" }) {
               if (e.key === "Enter") e.preventDefault();
             }}
           />
+
+          <button
+            type="button"
+            className="sparkleInq__toolBtn sparkleInq__toolBtn--export"
+            onClick={handleExport}
+            disabled={exporting || total === 0}
+          >
+            <FaFileExcel />
+            {exporting ? "Exporting..." : selected.length ? `Export selected (${selected.length})` : "Export report"}
+          </button>
         </div>
+
+        {mode === "inquiry" && selected.length > 0 && (
+          <div className="sparkleInq__bulkBar">
+            <span className="sparkleInq__bulkCount">{selected.length} selected</span>
+            <button type="button" className="sparkleInq__toolBtn sparkleInq__toolBtn--fit" onClick={() => runBulk("fit")} disabled={bulkBusy}>
+              <FaCheck /> Fit selected
+            </button>
+            <button type="button" className="sparkleInq__toolBtn sparkleInq__toolBtn--unfit" onClick={() => runBulk("unfit")} disabled={bulkBusy}>
+              <FaTimes /> Unfit selected
+            </button>
+            <button type="button" className="sparkleInq__toolBtn" onClick={() => setSelected([])} disabled={bulkBusy}>
+              Clear
+            </button>
+          </div>
+        )}
 
         <div className="sparkleInq__tableWrapper">
           <CommonTable

@@ -6,7 +6,6 @@ import {
   Button,
   CircularProgress,
   Box,
-  Grid,
   Paper,
   Typography,
 } from "@mui/material";
@@ -351,10 +350,10 @@ const Login = () => {
 
   return (
     <Box className="emsLogin__page">
-      <Grid container className="emsLogin__container">
+      <div className="emsLogin__container">
 
         {/* Left Side */}
-        <Grid size={{ xs: 0, md: 6 }} className="emsLogin__left">
+        <div className="emsLogin__left">
           <div className="emsLogin__illustrationWrapper">
 
             <img
@@ -393,10 +392,10 @@ const Login = () => {
             </div>
 
           </div>
-        </Grid>
+        </div>
 
         {/* Right Side */}
-        <Grid size={{ xs: 12, md: 6 }} className="emsLogin__right">
+        <div className="emsLogin__right">
           <Paper elevation={0} className="emsLogin__card">
 
             <div className="emsLogin__mobileBrand">
@@ -413,6 +412,13 @@ const Login = () => {
                 onSubmit={handleSubmit}
                 noValidate
               >
+
+                <Typography variant="h5" component="h1" className="emsLogin__title">
+                  Welcome back
+                </Typography>
+                <Typography className="emsLogin__subtitle">
+                  Sign in to the City Sparkle admin dashboard.
+                </Typography>
 
                 {/* Only for a backend error that can't be safely
                     attributed to one field (e.g. the generic
@@ -882,9 +888,9 @@ const Login = () => {
               </form>
             )}
           </Paper>
-        </Grid>
+        </div>
 
-      </Grid>
+      </div>
     </Box>
   );
 };

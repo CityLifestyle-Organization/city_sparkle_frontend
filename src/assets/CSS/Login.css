@@ -36,12 +36,19 @@
   overflow-y: auto;
 }
 
+/* Plain flexbox instead of MUI <Grid> (its "size" prop only exists in
+   newer MUI versions, which is what squeezed the page): left panel is
+   always 50%, right side takes the rest and centres the sign-in card. */
 .emsLogin__container {
+  display: flex;
   min-height: 100vh;
+  width: 100%;
 }
 
 /* ===== Left branding panel (desktop) ===== */
 .emsLogin__left {
+  flex: 0 0 50%;
+  max-width: 50%;
   background:
     radial-gradient(circle at 25% 15%, rgba(74, 144, 194, 0.22), transparent 55%),
     radial-gradient(circle at 85% 85%, rgba(74, 144, 194, 0.12), transparent 50%),
@@ -67,14 +74,12 @@
    background instead of changing the logo itself. */
 .emsLogin__logo {
   display: block;
-  width: 84px;
-  height: 84px;
-  border-radius: 50%;
-  object-fit: cover;
-  margin-bottom: 22px;
-  box-shadow:
-    0 0 0 3px rgba(74, 144, 194, 0.28),
-    0 8px 24px rgba(0, 0, 0, 0.5);
+  height: 150px;
+  width: auto;
+  max-width: 100%;
+  object-fit: contain;
+  margin-bottom: 26px;
+  filter: drop-shadow(0 10px 24px rgba(0, 0, 0, 0.55));
 }
 
 .emsLogin__illustration {
@@ -153,6 +158,8 @@
 
 /* ===== Right side / form ===== */
 .emsLogin__right {
+  flex: 1 1 0;
+  min-width: 0;
   display: flex;
   justify-content: center;
   align-items: center;
@@ -175,6 +182,7 @@
 .emsLogin__mobileBrand {
   display: none;
   align-items: center;
+  justify-content: center;
   gap: 8px;
   font-weight: 700;
   color: #ffffff;
@@ -183,12 +191,10 @@
 }
 
 .emsLogin__mobileLogo {
-  width: 26px;
-  height: 26px;
-  border-radius: 50%;
-  object-fit: cover;
+  height: 64px;
+  width: auto;
+  object-fit: contain;
   flex-shrink: 0;
-  box-shadow: 0 0 0 2px rgba(74, 144, 194, 0.35);
 }
 
 .emsLogin__title {
@@ -508,10 +514,6 @@
 /* Tablet portrait / small laptop: branding panel hidden by the Grid's
    md breakpoint already; this just tidies spacing at that width. */
 @media (max-width: 1023px) {
-  .emsLogin__mobileBrand {
-    display: flex;
-  }
-
   .emsLogin__right {
     padding: 32px 20px;
   }
@@ -520,6 +522,10 @@
 @media (max-width: 900px) {
   .emsLogin__left {
     display: none;
+  }
+
+  .emsLogin__mobileBrand {
+    display: flex;
   }
 }
 /* 768px */
