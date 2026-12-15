@@ -12,23 +12,23 @@ import useIdleLogout from "./hooks/useIdleLogout";
 import useFloatingActionMenus from "./hooks/useFloatingActionMenus";
 
 import ProtectedRoute from "./routes/ProtectedRoute";
-import TopProgressLoader from "./Components/TopProgressLoader";
+import TopProgressLoader from "./components/TopProgressLoader";
 
 // Public pages
-import Home from "./Pages/Home";
-const PublicSparkleForm = lazy(() => import("./Pages/PublicSparkleForm"));
-const GuestCard = lazy(() => import("./Pages/GuestCard"));
-const Login = lazy(() => import("./Pages/Login"));
+import Home from "./pages/Home";
+const PublicSparkleForm = lazy(() => import("./pages/PublicSparkleForm"));
+const GuestCard = lazy(() => import("./pages/GuestCard"));
+const Login = lazy(() => import("./pages/Login"));
 
 // Admin panel
-const DashboardPage = lazy(() => import("./Pages/DashboardPage"));
-const SparkleEntries = lazy(() => import("./Pages/SparkleEntries"));
-const InviteCards = lazy(() => import("./Pages/InviteCards"));
-const GuestCardDesign = lazy(() => import("./Pages/GuestCardDesign"));
-const User = lazy(() => import("./Pages/User"));
-const Role = lazy(() => import("./Pages/Role"));
-const Admin = lazy(() => import("./Pages/Admin"));
-const Profile = lazy(() => import("./Pages/Profile"));
+const DashboardPage = lazy(() => import("./pages/DashboardPage"));
+const SparkleEntries = lazy(() => import("./pages/SparkleEntries"));
+const InviteCards = lazy(() => import("./pages/InviteCards"));
+const GuestCardDesign = lazy(() => import("./pages/GuestCardDesign"));
+const User = lazy(() => import("./pages/User"));
+const Role = lazy(() => import("./pages/Role"));
+const Admin = lazy(() => import("./pages/Admin"));
+const Profile = lazy(() => import("./pages/Profile"));
 
 function SiteMetaHandler() {
   const location = useLocation();

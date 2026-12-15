@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { useSelector } from "react-redux";
-import Sidebar from "../Components/Sidebar";
-import Header from "../Components/Header";
-import DashboardCard from "../Components/DashboardCard";
+import Sidebar from "../components/Sidebar";
+import Header from "../components/Header";
+import DashboardCard from "../components/DashboardCard";
 import api from "../api/axios";
 import "../assets/CSS/DashboardPage.css";
 import "../assets/CSS/DashboardResponsive.css";

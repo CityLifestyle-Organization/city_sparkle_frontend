@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
 import { FaSort } from "react-icons/fa";
-import Sidebar from "../Components/Sidebar";
-import Header from "../Components/Header";
+import Sidebar from "../components/Sidebar";
+import Header from "../components/Header";
 import "../assets/CSS/Role.css";
-import PermissionModal from "../Components/PermissionModal";
+import PermissionModal from "../components/PermissionModal";
 import { getRoleApi } from "../services/roleService";
 import { Link } from "react-router-dom";
 import { getApiErrorMessage } from "../utilits/apiError";

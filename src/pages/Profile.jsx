@@ -3,8 +3,8 @@ import { useDispatch, useSelector } from "react-redux";
 import { Alert, CircularProgress } from "@mui/material";
 import { HiOutlineUser, HiOutlineMail, HiOutlineEye, HiOutlineEyeOff } from "react-icons/hi";
 
-import DashboardLayout from "../Components/DashboardLayout";
-import EditProfileModal from "../Components/EditProfileModal";
+import DashboardLayout from "../components/DashboardLayout";
+import EditProfileModal from "../components/EditProfileModal";
 import { getProfile, resetPassword, resetPasswordState } from "../redux/auth/authSlice";
 import "../assets/CSS/Profile.css";
 import { Link } from "react-router-dom";

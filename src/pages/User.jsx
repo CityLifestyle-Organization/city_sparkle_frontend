@@ -2,14 +2,14 @@ import {
   useState, useRef, useEffect, useCallback, useMemo
 } from "react";
 import { FaSearch, FaChevronDown, FaPlus } from "react-icons/fa";
-import CreateUserModal from "../Components/CreateUserModal";
-import DeleteUserModal from "../Components/DeleteUserModal";
-import CommonTable from "../Components/CommonTable";
-import CommonSearch from "../Components/CommonSearch";
-import CommonSelect from "../Components/CommonSelect";
-import CommonPagination from "../Components/CommonPagination";
-import CommonPageHeader from "../Components/CommonPageHeader";
-import CommonListLayout from "../Components/CommonListLayout";
+import CreateUserModal from "../components/CreateUserModal";
+import DeleteUserModal from "../components/DeleteUserModal";
+import CommonTable from "../components/CommonTable";
+import CommonSearch from "../components/CommonSearch";
+import CommonSelect from "../components/CommonSelect";
+import CommonPagination from "../components/CommonPagination";
+import CommonPageHeader from "../components/CommonPageHeader";
+import CommonListLayout from "../components/CommonListLayout";
 import "../assets/CSS/User.css";
 import { useDispatch, useSelector } from "react-redux";
 import { deleteUser, getUsers } from '../redux/user/userThunk';

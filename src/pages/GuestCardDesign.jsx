@@ -2,8 +2,8 @@ import { Link } from "react-router-dom";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { FaImage, FaTimes } from "react-icons/fa";
 
-import CommonListLayout from "../Components/CommonListLayout";
-import CommonPageHeader from "../Components/CommonPageHeader";
+import CommonListLayout from "../components/CommonListLayout";
+import CommonPageHeader from "../components/CommonPageHeader";
 import {
   getGuestDesignApi,
   uploadGuestDesignApi,

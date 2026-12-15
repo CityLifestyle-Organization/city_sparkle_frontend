@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useState, useCallback, useRef } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { FaPlus, FaChevronDown } from "react-icons/fa";
-import CommonTable from "../Components/CommonTable";
-import CommonPageHeader from "../Components/CommonPageHeader";
-import CommonListLayout from "../Components/CommonListLayout";
-import EditAdminModal from "../Components/EditAdminModal";
-import CreateAdminModal from "../Components/CreateAdminModal";
-import DeleteUserModal from "../Components/DeleteUserModal";
+import CommonTable from "../components/CommonTable";
+import CommonPageHeader from "../components/CommonPageHeader";
+import CommonListLayout from "../components/CommonListLayout";
+import EditAdminModal from "../components/EditAdminModal";
+import CreateAdminModal from "../components/CreateAdminModal";
+import DeleteUserModal from "../components/DeleteUserModal";
 import { getAllAdmins, deleteAdmin } from "../redux/admin/adminThunk";
 import { clearAdminState } from "../redux/admin/adminSlice";
 import { showError, showSuccess } from "../utilits/toast";

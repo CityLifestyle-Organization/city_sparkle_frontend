@@ -12,14 +12,14 @@ import {
   FaTimes,
 } from "react-icons/fa";
 
-import CommonListLayout from "../Components/CommonListLayout";
-import BlockedBadge from "../Components/BlockedBadge";
-import CommonPageHeader from "../Components/CommonPageHeader";
-import CommonSearch from "../Components/CommonSearch";
-import CommonSelect from "../Components/CommonSelect";
-import CommonTable from "../Components/CommonTable";
-import CommonEmptyState from "../Components/CommonEmptyState";
-import CommonPagination from "../Components/CommonPagination";
+import CommonListLayout from "../components/CommonListLayout";
+import BlockedBadge from "../components/BlockedBadge";
+import CommonPageHeader from "../components/CommonPageHeader";
+import CommonSearch from "../components/CommonSearch";
+import CommonSelect from "../components/CommonSelect";
+import CommonTable from "../components/CommonTable";
+import CommonEmptyState from "../components/CommonEmptyState";
+import CommonPagination from "../components/CommonPagination";
 
 import {
   listInviteGuestsApi,

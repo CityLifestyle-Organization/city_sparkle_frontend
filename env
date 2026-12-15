@@ -1,0 +1,44 @@
+PORT=6001
+NODE_ENV=development
+
+# Sparkle ka OWN database (citylifestyle wala MONGO_URI use NA karo)
+SPARKLE_MONGO_URI=mongodb://citylifestyle2026_db_user:ByGbeqGGPuPdr1r4@ac-0rygcon-shard-00-00.jbubdy3.mongodb.net:27017,ac-0rygcon-shard-00-01.jbubdy3.mongodb.net:27017,ac-0rygcon-shard-00-02.jbubdy3.mongodb.net:27017/city_sparkle?ssl=true&replicaSet=atlas-3k4o5j-shard-0&authSource=admin&appName=Cluster0
+SEED_ADMIN_NAME=SuperAdmin 
+SEED_ADMIN_EMAIL= info@citytoppers.in
+SEED_ADMIN_PASSWORD=Mydream@@2
+SEED_ADMIN_MOBILE=9081312475
+# Sparkle ka OWN JWT secret (alag rakho, lamba random string)
+SPARKLE_JWT_SECRET=change-this-to-a-long-random-string
+JWT_EXPIRES_IN=1d
+
+# Frontend URLs jene API access karva ni permission aapvi (comma separated)
+CORS_ORIGINS=http://localhost:5173
+
+# Public form: ek IP thi 1 kalak ma max submissions
+PUBLIC_SPARKLE_LIMIT_PER_HOUR=100
+
+# Uploads folder (default ./uploads)
+# UPLOAD_DIR=./uploads
+
+
+# ---- Added for Users / Admins / Invitation Cards / Forgot Password ----
+# Public URL of this backend (used for card image links sent on WhatsApp)
+PUBLIC_API_URL=http://localhost:6001
+
+# Forgot-password OTP email (leave empty = OTP email will not be sent)
+SMTP_HOST=
+SMTP_PORT=587
+SMTP_SECURE=false
+SMTP_USER=
+SMTP_PASS=
+SMTP_FROM=
+
+# WhatsApp (Chatbox) for Invitation Cards - fill the same values as the CityLifestyle backend
+CHATBOX_BASE_URL=
+CHATBOX_API_KEY=
+CHATBOX_PHONE_NUMBER_ID=
+CHATBOX_INVITE_CARD_TEMPLATE_NAME=
+CHATBOX_INVITE_CARD_TEMPLATE_LANGUAGE=en
+# or text-only invitation (no image):
+# CHATBOX_INVITE_TEXT_TEMPLATE_NAME=
+# CHATBOX_INVITE_TEXT_TEMPLATE_LANGUAGE=en
