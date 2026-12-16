@@ -66,14 +66,14 @@ const CONFIRM = {
   fit: (n) => ({ title: "Mark as Fit?", text: `${n} will be moved to the Contact Book.`, confirmText: "Yes, Fit", tone: "info" }),
   unfit: (n) => ({
     title: "Mark as Unfit?",
-    text: `${n} will be removed from Sparkle Inquiry and will not be shown anywhere in this panel.`,
+    text: `${n} will be moved to the Unfit list.`,
     confirmText: "Yes, Unfit",
     tone: "danger",
   }),
   bulkFit: (n) => ({ title: `Mark ${n} as Fit?`, text: `${n} selected inquiries will be moved to the Contact Book.`, confirmText: "Yes, Fit all", tone: "info" }),
   bulkUnfit: (n) => ({
     title: `Mark ${n} as Unfit?`,
-    text: `${n} selected inquiries will be removed from Sparkle Inquiry and will not be shown anywhere in this panel.`,
+    text: `${n} selected inquiries will be moved to the Unfit list.`,
     confirmText: "Yes, Unfit all",
     tone: "danger",
   }),
@@ -139,8 +139,12 @@ export default function SparkleEntries({ mode = "inquiry" }) {
   const [totalPages, setTotalPages] = useState(1);
   const [stats, setStats] = useState({ pending: 0, fit: 0, unfit: 0 });
   const [source, setSource] = useState(""); // Contact Book tab: "" = all apps
+  const [tab, setTab] = useState("pending"); // Inquiry tab: "pending" | "unfit"
   const [summary, setSummary] = useState({ all: null });
   const [connected, setConnected] = useState({});
+  const [categoryFilter, setCategoryFilter] = useState("");
+  const [referenceFilter, setReferenceFilter] = useState("");
+  const [filterOpts, setFilterOpts] = useState({ categories: [], references: [] });
   const [loading, setLoading] = useState(true);
   const [listError, setListError] = useState(false);
 
@@ -161,7 +165,7 @@ export default function SparkleEntries({ mode = "inquiry" }) {
   // A new page / search / sort / refresh / other list = start with nothing ticked.
   useEffect(() => {
     setSelected([]);
-  }, [mode, currentPage, rowsPerPage, search, sortBy, sortOrder, source, refreshKey]);
+  }, [mode, currentPage, rowsPerPage, search, sortBy, sortOrder, source, tab, categoryFilter, referenceFilter, refreshKey]);
 
   const allOnPageSelected = rows.length > 0 && rows.every((r) => selected.includes(r._id));
   const toggleOne = useCallback((id) => setSelected((cur) => (cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id])), []);
@@ -194,7 +198,12 @@ export default function SparkleEntries({ mode = "inquiry" }) {
     setExporting(true);
     try {
       const params = { search };
-      if (mode === "contact" && source) params.source = source;
+      if (mode === "inquiry") params.status = tab;
+      if (mode === "contact") {
+        if (source) params.source = source;
+        if (categoryFilter) params.category = categoryFilter;
+        if (referenceFilter) params.reference = referenceFilter;
+      }
       if (selected.length) params.ids = selected.join(",");
       const res = await api.get(`${cfg.endpoint}/export`, { params, responseType: "blob", timeout: 120000 });
       const stamp = new Date().toISOString().slice(0, 10);
@@ -205,7 +214,7 @@ export default function SparkleEntries({ mode = "inquiry" }) {
     } finally {
       setExporting(false);
     }
-  }, [exporting, search, selected, cfg.endpoint, mode, source]);
+  }, [exporting, search, selected, cfg.endpoint, mode, tab, source, categoryFilter, referenceFilter]);
 
   // Switching Inquiry <-> Contact Book starts a fresh list.
   useEffect(() => {
@@ -215,6 +224,9 @@ export default function SparkleEntries({ mode = "inquiry" }) {
     setSortBy(cfg.dateKey);
     setSortOrder("desc");
     setSource("");
+    setTab("pending");
+    setCategoryFilter("");
+    setReferenceFilter("");
     setSummary({ all: null });
     setRows([]);
     setLoading(true);
@@ -234,7 +246,7 @@ export default function SparkleEntries({ mode = "inquiry" }) {
     setLoading(true);
 
     api
-      .get(cfg.endpoint, { params: { page: currentPage, limit: rowsPerPage, search, sortBy, sortOrder, ...(mode === "contact" && source ? { source } : {}) } })
+      .get(cfg.endpoint, { params: { page: currentPage, limit: rowsPerPage, search, sortBy, sortOrder, ...(mode === "inquiry" ? { status: tab } : {}), ...(mode === "contact" ? { ...(source ? { source } : {}), ...(categoryFilter ? { category: categoryFilter } : {}), ...(referenceFilter ? { reference: referenceFilter } : {}) } : {}) } })
       .then((res) => {
         if (cancelled) return;
         const body = res.data || {};
@@ -260,7 +272,20 @@ export default function SparkleEntries({ mode = "inquiry" }) {
     return () => {
       cancelled = true;
     };
-  }, [cfg.endpoint, mode, currentPage, rowsPerPage, search, sortBy, sortOrder, source, refreshKey]);
+  }, [cfg.endpoint, mode, currentPage, rowsPerPage, search, sortBy, sortOrder, source, tab, categoryFilter, referenceFilter, refreshKey]);
+
+  // Options of the Category / Reference dropdowns (Contact Book only).
+  useEffect(() => {
+    if (mode !== "contact") return undefined;
+    let cancelled = false;
+    api
+      .get("/contact-book/filters", { silent: true })
+      .then((res) => !cancelled && setFilterOpts(res.data?.data || { categories: [], references: [] }))
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [mode, refreshKey]);
 
   const handleSort = useCallback((field) => {
     setSortBy((prevField) => {
@@ -359,10 +384,21 @@ export default function SparkleEntries({ mode = "inquiry" }) {
             <ContactAvatar src={row.profileImage} name={row.fullName} size={38} />
             <span>
               {row.fullName}
-              {row.email && <span className="sparkleInq__sub">{row.email}</span>}
             </span>
           </span>
         ),
+      }),
+      col("instagramId", "Instagram Link", {
+        sortable: false,
+        cellClassName: "spk-c-insta",
+        render: (row) =>
+          row.instagramId ? (
+            <a className="spk-insta" href={`https://instagram.com/${encodeURIComponent(row.instagramId)}`} target="_blank" rel="noreferrer">
+              @{row.instagramId}
+            </a>
+          ) : (
+            <span className="sparkleInq__muted">-</span>
+          ),
       }),
       ...(mode === "contact"
         ? [
@@ -427,9 +463,11 @@ export default function SparkleEntries({ mode = "inquiry" }) {
                 <button type="button" className="sparkleInq__btn sparkleInq__btn--fit" title="Fit" aria-label={`Mark ${row.fullName} Fit`} onClick={() => runAction(row, "fit")}>
                   <FaCheck />
                 </button>
-                <button type="button" className="sparkleInq__btn sparkleInq__btn--unfit" title="Unfit" aria-label={`Mark ${row.fullName} Unfit`} onClick={() => runAction(row, "unfit")}>
-                  <FaTimes />
-                </button>
+                {tab === "pending" && (
+                  <button type="button" className="sparkleInq__btn sparkleInq__btn--unfit" title="Unfit" aria-label={`Mark ${row.fullName} Unfit`} onClick={() => runAction(row, "unfit")}>
+                    <FaTimes />
+                  </button>
+                )}
               </>
             ) : (row.tags || []).includes("sparkle") ? (
               <>
@@ -447,7 +485,7 @@ export default function SparkleEntries({ mode = "inquiry" }) {
         ),
       },
     ];
-  }, [renderSortableHeader, runAction, mode, cfg.dateKey, cfg.dateLabel, allOnPageSelected, toggleAll, toggleOne, selected, rows.length]);
+  }, [renderSortableHeader, runAction, mode, tab, cfg.dateKey, cfg.dateLabel, allOnPageSelected, toggleAll, toggleOne, selected, rows.length]);
 
   const startIndex = (currentPage - 1) * rowsPerPage;
   const endIndex = Math.min(startIndex + rows.length, total);
@@ -459,7 +497,7 @@ export default function SparkleEntries({ mode = "inquiry" }) {
           { label: "Fit (Contact Book)", value: stats.fit, color: "#2f9e57" },
           { label: "Unfit", value: stats.unfit, color: "#d64545" },
         ]
-      : [{ label: "Contacts", value: summary.all ?? stats.fit, color: "#2f9e57" }];
+      : [];
 
   return (
     <CommonListLayout
@@ -483,6 +521,7 @@ export default function SparkleEntries({ mode = "inquiry" }) {
         }
       />
 
+      {cards.length > 0 && (
       <div className="sparkleInq__stats sparkleInq__stats--auto">
         {cards.map((card) => (
           <div key={card.label} className="sparkleInq__stat sparkleInq__stat--static" style={{ "--sparkle-color": card.color }}>
@@ -494,8 +533,61 @@ export default function SparkleEntries({ mode = "inquiry" }) {
           </div>
         ))}
       </div>
+      )}
 
       <div className="companyCategoryPage__tableCard appCard">
+        {mode === "contact" && (
+          <div className="srcTabs" role="tablist">
+            {SOURCE_TABS.map((t) => {
+              const off = t.value && t.value !== "sparkle" && connected[t.value] === false;
+              return (
+                <button
+                  key={t.key}
+                  type="button"
+                  role="tab"
+                  aria-selected={source === t.value}
+                  className={`srcTab srcTab--${t.key}${source === t.value ? " srcTab--on" : ""}`}
+                  disabled={off}
+                  title={off ? "Not connected (add its database address in .env)" : undefined}
+                  onClick={() => {
+                    setSource(t.value);
+                    setCurrentPage(1);
+                  }}
+                >
+                  {t.label}
+                  <b>{summary[t.key] ?? 0}</b>
+                </button>
+              );
+            })}
+          </div>
+        )}
+
+        {mode === "inquiry" && (
+          <div className="srcTabs" role="tablist">
+            {[
+              { value: "pending", label: "Pending", count: stats.pending },
+              { value: "unfit", label: "Unfit", count: stats.unfit },
+            ].map((t) => (
+              <button
+                key={t.value}
+                type="button"
+                role="tab"
+                aria-selected={tab === t.value}
+                className={`srcTab${tab === t.value ? " srcTab--on" : ""}`}
+                onClick={() => {
+                  if (tab === t.value) return;
+                  setTab(t.value);
+                  setRows([]);
+                  setCurrentPage(1);
+                }}
+              >
+                {t.label}
+                <b>{t.count}</b>
+              </button>
+            ))}
+          </div>
+        )}
+
         <div className="companyCategoryPage__tableControls">
           <CommonSelect
             className="companyCategoryPage__rowsSelect"
@@ -520,6 +612,31 @@ export default function SparkleEntries({ mode = "inquiry" }) {
             }}
           />
 
+          {mode === "contact" && (
+            <>
+              <CommonSelect
+                className="companyCategoryPage__rowsSelect spk-filter"
+                value={categoryFilter}
+                onChange={(e) => {
+                  setCategoryFilter(e.target.value);
+                  setCurrentPage(1);
+                }}
+                placeholder="All Company Categories"
+                options={filterOpts.categories.map((c) => ({ value: c, label: c }))}
+              />
+              <CommonSelect
+                className="companyCategoryPage__rowsSelect spk-filter"
+                value={referenceFilter}
+                onChange={(e) => {
+                  setReferenceFilter(e.target.value);
+                  setCurrentPage(1);
+                }}
+                placeholder="All References"
+                options={filterOpts.references.map((r) => ({ value: r, label: r }))}
+              />
+            </>
+          )}
+
           <button
             type="button"
             className="sparkleInq__toolBtn sparkleInq__toolBtn--export"
@@ -537,38 +654,14 @@ export default function SparkleEntries({ mode = "inquiry" }) {
             <button type="button" className="sparkleInq__toolBtn sparkleInq__toolBtn--fit" onClick={() => runBulk("fit")} disabled={bulkBusy}>
               <FaCheck /> Fit selected
             </button>
-            <button type="button" className="sparkleInq__toolBtn sparkleInq__toolBtn--unfit" onClick={() => runBulk("unfit")} disabled={bulkBusy}>
-              <FaTimes /> Unfit selected
-            </button>
+            {tab === "pending" && (
+              <button type="button" className="sparkleInq__toolBtn sparkleInq__toolBtn--unfit" onClick={() => runBulk("unfit")} disabled={bulkBusy}>
+                <FaTimes /> Unfit selected
+              </button>
+            )}
             <button type="button" className="sparkleInq__toolBtn" onClick={() => setSelected([])} disabled={bulkBusy}>
               Clear
             </button>
-          </div>
-        )}
-
-        {mode === "contact" && (
-          <div className="srcTabs" role="tablist">
-            {SOURCE_TABS.map((t) => {
-              const off = t.value && t.value !== "sparkle" && connected[t.value] === false;
-              return (
-                <button
-                  key={t.key}
-                  type="button"
-                  role="tab"
-                  aria-selected={source === t.value}
-                  className={`srcTab${source === t.value ? " srcTab--on" : ""}`}
-                  disabled={off}
-                  title={off ? "Not connected (add its database address in .env)" : undefined}
-                  onClick={() => {
-                    setSource(t.value);
-                    setCurrentPage(1);
-                  }}
-                >
-                  {t.label}
-                  <b>{summary[t.key] ?? 0}</b>
-                </button>
-              );
-            })}
           </div>
         )}
 
@@ -581,7 +674,7 @@ export default function SparkleEntries({ mode = "inquiry" }) {
             loadingMessage="Loading..."
             error={listError}
             errorMessage="Failed to load data."
-            emptyMessage={search ? "No results found." : cfg.empty}
+            emptyMessage={search ? "No results found." : mode === "inquiry" && tab === "unfit" ? "No Unfit entries." : cfg.empty}
             tableClassName="companyCategoryPage__table"
             thContentClassName="companyCategoryPage__thContent"
             sortIconClassName="companyCategoryPage__sortIcon"

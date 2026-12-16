@@ -45,49 +45,31 @@
   color: var(--spk-navy-2);
 }
 
-/* ---------- stat cards: the logo badge (graphite -> navy, silver text) ---------- */
+/* ---------- stat cards (Sparkle Inquiry): clean white card, coloured dot ---------- */
 .spk .sparkleInq__stats--auto {
-  grid-template-columns: repeat(auto-fill, minmax(170px, 230px));
+  grid-template-columns: repeat(auto-fill, minmax(190px, 240px));
 }
 
 .spk .sparkleInq__stat {
-  position: relative;
-  overflow: hidden;
-  background: var(--spk-chrome);
-  border: 1px solid #0f1a2b;
+  background: #ffffff;
+  border: 1px solid var(--spk-line);
   border-radius: 14px;
-  box-shadow: 0 6px 18px rgba(27, 44, 71, 0.18);
-}
-
-/* thin chrome line along the top edge, like the logo's bevel */
-.spk .sparkleInq__stat::before {
-  content: "";
-  position: absolute;
-  inset: 0 0 auto 0;
-  height: 2px;
-  background: linear-gradient(90deg, transparent, var(--spk-silver-2), transparent);
-  opacity: 0.85;
+  box-shadow: 0 2px 10px rgba(27, 44, 71, 0.05);
 }
 
 .spk .sparkleInq__stat--static:hover {
-  box-shadow: 0 6px 18px rgba(27, 44, 71, 0.18);
+  box-shadow: 0 2px 10px rgba(27, 44, 71, 0.05);
 }
 
 .spk .sparkleInq__statLabel {
-  color: var(--spk-silver-2);
+  color: var(--spk-muted);
   font-size: 12px;
-  text-transform: none;
-  letter-spacing: 0.2px;
-}
-
-.spk .sparkleInq__dot {
-  background: var(--spk-ice);
-  box-shadow: 0 0 0 3px rgba(219, 232, 251, 0.18);
+  letter-spacing: 0.3px;
 }
 
 .spk .sparkleInq__statValue {
-  color: #ffffff;
-  font-size: 30px;
+  color: var(--spk-graphite);
+  font-size: 28px;
 }
 
 /* ---------- table card ---------- */
@@ -110,8 +92,14 @@
 
 .spk .companyCategoryPage__searchBox {
   flex: 1 1 240px;
-  max-width: 360px;
+  max-width: 340px;
   min-width: 0;
+}
+
+.spk .spk-filter {
+  min-width: 190px;
+  max-width: 240px;
+  text-overflow: ellipsis;
 }
 
 .spk .companyCategoryPage__searchBox:focus-within,
@@ -162,7 +150,7 @@
   outline-offset: 2px;
 }
 
-/* ---------- source tabs ---------- */
+/* ---------- source tabs (pill + dot + count, same pattern as Achieve) ---------- */
 .spk .srcTabs {
   display: flex;
   flex-wrap: wrap;
@@ -174,25 +162,43 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 7px 8px 7px 14px;
-  border: 1px solid var(--spk-line);
+  padding: 8px 8px 8px 16px;
+  border: 0;
   border-radius: 999px;
-  background: #ffffff;
-  color: var(--spk-graphite-2);
+  background: var(--spk-mist);
+  color: #4a505a;
   font-family: inherit;
-  font-size: 13px;
+  font-size: 13.5px;
   font-weight: 600;
   white-space: nowrap;
-  transition: background-color 0.15s, border-color 0.15s, color 0.15s;
+  cursor: pointer;
+  transition: background-color 0.15s, color 0.15s;
 }
+
+.spk .srcTab::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--spk-silver);
+  flex-shrink: 0;
+  margin-right: -2px;
+}
+
+.spk .srcTab--all::before     { background: #6c7a99; }
+.spk .srcTab--sparkle::before { background: var(--spk-navy-2); }
+.spk .srcTab--cl::before      { background: #d6347f; }
+.spk .srcTab--creator::before { background: #1f6fd6; }
+.spk .srcTab--lr::before      { background: #f0a020; }
+.spk .srcTab--cafe::before    { background: #25b562; }
 
 .spk .srcTab b {
   margin: 0;
-  min-width: 26px;
-  padding: 2px 8px;
+  min-width: 24px;
+  padding: 1px 8px;
   border-radius: 999px;
-  background: var(--spk-mist);
-  color: var(--spk-navy-2);
+  background: #ffffff;
+  color: var(--spk-graphite);
   font-size: 12px;
   font-weight: 700;
   text-align: center;
@@ -200,44 +206,39 @@
 }
 
 .spk .srcTab:hover:not(:disabled):not(.srcTab--on) {
-  border-color: var(--spk-silver);
-  background: var(--spk-paper);
+  background: #e6e9ee;
 }
 
-.spk .srcTab--on {
+.spk .srcTab--on,
+.spk .srcTab--on:hover {
   background: var(--spk-chrome);
-  border-color: var(--spk-graphite);
   color: #ffffff;
-  box-shadow: 0 3px 10px rgba(27, 44, 71, 0.25);
+}
+
+.spk .srcTab--on::before {
+  background: #ffffff !important;
 }
 
 .spk .srcTab--on b {
-  background: rgba(219, 232, 251, 0.18);
-  color: var(--spk-ice);
+  background: rgba(255, 255, 255, 0.22);
+  color: #ffffff;
 }
 
 .spk .srcTab:disabled {
   opacity: 0.45;
+  cursor: not-allowed;
 }
 
 /* ---------- table ---------- */
 .spk .sparkleInq__tableWrapper table {
-  min-width: 980px;
+  min-width: 1080px;
 }
 
 .spk .companyCategoryPage__table thead th {
-  background: linear-gradient(180deg, #f3f5f8 0%, #e7eaee 100%);
-  color: var(--spk-graphite-2);
-  border-bottom: 1px solid var(--spk-silver-2);
-  font-size: 11.5px;
-}
-
-.spk .companyCategoryPage__table thead th:first-child {
-  border-top-left-radius: 10px;
-}
-
-.spk .companyCategoryPage__table thead th:last-child {
-  border-top-right-radius: 10px;
+  background: transparent;
+  color: var(--spk-muted);
+  border-bottom: 1px solid #e8ebf0;
+  font-size: 12px;
 }
 
 .spk .companyCategoryPage__sortIcon {
@@ -283,17 +284,51 @@
   accent-color: var(--spk-navy-2);
 }
 
-.spk .companyCategoryPage__table a {
+.spk .companyCategoryPage__table a:not(.spk-insta) {
   color: var(--spk-navy-2);
   font-weight: 600;
   text-decoration: none;
 }
 
-.spk .companyCategoryPage__table a:hover {
+.spk .companyCategoryPage__table a:not(.spk-insta):hover {
   text-decoration: underline;
 }
 
-/* ---------- source tags (one calm tone per app) ---------- */
+.spk .spk-insta {
+  color: #c13584;
+  font-weight: 600;
+  text-decoration: none;
+  word-break: break-all;
+}
+
+.spk .spk-insta:hover {
+  text-decoration: underline;
+}
+
+/* Action column stays pinned on the right while the table scrolls sideways (desktop / tablet). */
+@media (min-width: 761px) {
+  .spk .companyCategoryPage__table thead th:last-child,
+  .spk .companyCategoryPage__table tbody td.spk-c-act {
+    position: sticky;
+    right: 0;
+    background: #ffffff;
+    box-shadow: -8px 0 10px -8px rgba(27, 44, 71, 0.16);
+  }
+
+  .spk .companyCategoryPage__table thead th:last-child {
+    z-index: 3;
+  }
+
+  .spk .companyCategoryPage__table tbody td.spk-c-act {
+    z-index: 2;
+  }
+
+  .spk .companyCategoryPage__table tbody tr:hover td.spk-c-act {
+    background: #f7f9fc;
+  }
+}
+
+/* ---------- source tags (one calm tone per app, same hue as its tab dot) ---------- */
 .spk .srcTags {
   display: inline-flex;
   flex-wrap: wrap;
@@ -309,11 +344,11 @@
   border: 1px solid transparent;
 }
 
-.spk .srcTag--sparkle { background: var(--spk-navy); color: #ffffff; }
-.spk .srcTag--cl      { background: #efe9e1; color: #5d4a37; border-color: #e0d6c9; }
-.spk .srcTag--creator { background: #e3ecfa; color: #1f4f8f; border-color: #cfdcf3; }
-.spk .srcTag--lr      { background: #e1efee; color: #1d6462; border-color: #cbe2e0; }
-.spk .srcTag--cafe    { background: #f6ecd9; color: #86550f; border-color: #ecdcbc; }
+.spk .srcTag--sparkle { background: #e4e9f1; color: var(--spk-navy); }
+.spk .srcTag--cl      { background: #fdeaf4; color: #b0307a; }
+.spk .srcTag--creator { background: #e6efff; color: #1f55b0; }
+.spk .srcTag--lr      { background: #fff1de; color: #a45a00; }
+.spk .srcTag--cafe    { background: #e3f6ec; color: #1c7a4a; }
 
 .spk .readOnly {
   color: var(--spk-muted);
@@ -477,6 +512,12 @@
     width: auto;
   }
 
+  .spk .spk-filter {
+    grid-column: 1 / -1;
+    max-width: none;
+    width: 100%;
+  }
+
   .spk .sparkleInq__toolBtn--export {
     grid-column: 1 / -1;
     margin-left: 0;
@@ -557,6 +598,7 @@
   }
 
   .spk .spk-c-source::before { content: "Source"; }
+  .spk .spk-c-insta::before { content: "Instagram"; }
   .spk .spk-c-wa::before { content: "WhatsApp"; }
   .spk .spk-c-company::before { content: "Company"; }
   .spk .spk-c-cat::before { content: "Category"; }
@@ -583,7 +625,8 @@
   }
 
   .spk .spk-c-source,
-  .spk .spk-c-ref {
+  .spk .spk-c-ref,
+  .spk .spk-c-insta {
     grid-column: 1 / -1;
   }
 

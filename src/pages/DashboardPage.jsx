@@ -72,7 +72,7 @@ export default function DashboardPage() {
         key: "unfit",
         title: "Unfit",
         amountValue: num(data?.stats?.unfit),
-        infoText: "Inquiries you marked Unfit. They are not shown anywhere in the panel.",
+        infoText: "Inquiries you marked Unfit. See them in Sparkle Inquiry > Unfit tab.",
       },
     ],
     [data]
