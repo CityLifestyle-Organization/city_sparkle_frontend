@@ -26,6 +26,7 @@ const SparkleEntries = lazy(() => import("./pages/SparkleEntries"));
 const Events = lazy(() => import("./pages/Events"));
 const EventForm = lazy(() => import("./pages/EventForm"));
 const InviteCards = lazy(() => import("./pages/InviteCards"));
+const InviteQrCards = lazy(() => import("./pages/InviteQrCards"));
 const GuestCardDesign = lazy(() => import("./pages/GuestCardDesign"));
 const User = lazy(() => import("./pages/User"));
 const Role = lazy(() => import("./pages/Role"));
@@ -108,6 +109,7 @@ function App() {
               <Route path="/events/create" element={<EventForm />} />
               <Route path="/events/:id/edit" element={<EventForm />} />
               <Route path="/invite-cards" element={<InviteCards />} />
+              <Route path="/invite-qr-cards" element={<InviteQrCards />} />
               <Route path="/guest-card-design" element={<GuestCardDesign />} />
               <Route path="/user" element={<User />} />
               <Route path="/role" element={<Role />} />
