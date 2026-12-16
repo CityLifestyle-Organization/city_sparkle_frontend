@@ -21,6 +21,8 @@ import { ALL_ROWS_OPTION } from "../utilits/rowsPerPage";
 // Same look as the other list pages (Company Category styles) + Sparkle extras.
 import "../assets/CSS/CompanyCategory.css";
 import "../assets/CSS/SparkleInquiry.css";
+import "../assets/CSS/ContactBookTags.css";
+import "../assets/CSS/SparkleTheme.css"; // Sparkle logo colours + responsive layout
 
 const ROWS_PER_PAGE_OPTIONS = [5, 10, 20, 50, 100].map((n) => ({ value: n, label: String(n) }));
 ROWS_PER_PAGE_OPTIONS.push(ALL_ROWS_OPTION);
@@ -46,6 +48,17 @@ const CONFIG = {
     empty: "No contacts yet. Mark an inquiry as Fit to add it here.",
   },
 };
+
+// Contact Book = Sparkle (marked Fit) + Parv + City Lifestyle + Let's Run + Achieve.
+const SOURCE_TABS = [
+  { value: "", label: "All", key: "all" },
+  { value: "sparkle", label: "Sparkle", key: "sparkle" },
+  { value: "cl", label: "Parv", key: "cl" },
+  { value: "creator", label: "City Lifestyle", key: "creator" },
+  { value: "lr", label: "Let's Run", key: "lr" },
+  { value: "cafe", label: "Achieve", key: "cafe" },
+];
+const TAG_LABEL = { sparkle: "Sparkle", cl: "Parv", creator: "City Lifestyle", lr: "Let's Run", cafe: "Achieve" };
 
 const SORTABLE_COLUMNS = ["fullName", "whatsappNumber", "area", "createdAt", "decidedAt"];
 
@@ -78,6 +91,7 @@ function Details({ entry, onClose }) {
     ["Address", entry.address],
     ["Email", entry.email],
     ["Instagram", entry.instagramId ? `https://instagram.com/${entry.instagramId}` : ""],
+    ...(entry.tags && entry.tags.length ? [["Source", entry.tags.map((t) => TAG_LABEL[t] || t).join(", ")]] : []),
     ["References", (entry.references || []).join(", ")],
     ["Submitted", formatDateTime(entry.createdAt)],
   ];
@@ -124,6 +138,9 @@ export default function SparkleEntries({ mode = "inquiry" }) {
   const [total, setTotal] = useState(0);
   const [totalPages, setTotalPages] = useState(1);
   const [stats, setStats] = useState({ pending: 0, fit: 0, unfit: 0 });
+  const [source, setSource] = useState(""); // Contact Book tab: "" = all apps
+  const [summary, setSummary] = useState({ all: null });
+  const [connected, setConnected] = useState({});
   const [loading, setLoading] = useState(true);
   const [listError, setListError] = useState(false);
 
@@ -144,7 +161,7 @@ export default function SparkleEntries({ mode = "inquiry" }) {
   // A new page / search / sort / refresh / other list = start with nothing ticked.
   useEffect(() => {
     setSelected([]);
-  }, [mode, currentPage, rowsPerPage, search, sortBy, sortOrder, refreshKey]);
+  }, [mode, currentPage, rowsPerPage, search, sortBy, sortOrder, source, refreshKey]);
 
   const allOnPageSelected = rows.length > 0 && rows.every((r) => selected.includes(r._id));
   const toggleOne = useCallback((id) => setSelected((cur) => (cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id])), []);
@@ -177,6 +194,7 @@ export default function SparkleEntries({ mode = "inquiry" }) {
     setExporting(true);
     try {
       const params = { search };
+      if (mode === "contact" && source) params.source = source;
       if (selected.length) params.ids = selected.join(",");
       const res = await api.get(`${cfg.endpoint}/export`, { params, responseType: "blob", timeout: 120000 });
       const stamp = new Date().toISOString().slice(0, 10);
@@ -187,7 +205,7 @@ export default function SparkleEntries({ mode = "inquiry" }) {
     } finally {
       setExporting(false);
     }
-  }, [exporting, search, selected, cfg.endpoint, mode]);
+  }, [exporting, search, selected, cfg.endpoint, mode, source]);
 
   // Switching Inquiry <-> Contact Book starts a fresh list.
   useEffect(() => {
@@ -196,6 +214,8 @@ export default function SparkleEntries({ mode = "inquiry" }) {
     setSearch("");
     setSortBy(cfg.dateKey);
     setSortOrder("desc");
+    setSource("");
+    setSummary({ all: null });
     setRows([]);
     setLoading(true);
   }, [mode, cfg.dateKey]);
@@ -214,13 +234,15 @@ export default function SparkleEntries({ mode = "inquiry" }) {
     setLoading(true);
 
     api
-      .get(cfg.endpoint, { params: { page: currentPage, limit: rowsPerPage, search, sortBy, sortOrder } })
+      .get(cfg.endpoint, { params: { page: currentPage, limit: rowsPerPage, search, sortBy, sortOrder, ...(mode === "contact" && source ? { source } : {}) } })
       .then((res) => {
         if (cancelled) return;
         const body = res.data || {};
         setRows(body.data || []);
         setTotal(body.pagination?.total || 0);
         setTotalPages(body.pagination?.totalPages || 1);
+        if (body.summary) setSummary(body.summary);
+        if (body.connected) setConnected(body.connected);
         setListError(false);
       })
       .catch(() => {
@@ -238,7 +260,7 @@ export default function SparkleEntries({ mode = "inquiry" }) {
     return () => {
       cancelled = true;
     };
-  }, [cfg.endpoint, currentPage, rowsPerPage, search, sortBy, sortOrder, refreshKey]);
+  }, [cfg.endpoint, mode, currentPage, rowsPerPage, search, sortBy, sortOrder, source, refreshKey]);
 
   const handleSort = useCallback((field) => {
     setSortBy((prevField) => {
@@ -306,6 +328,7 @@ export default function SparkleEntries({ mode = "inquiry" }) {
       key: "select",
       sortable: false,
       hideSortIcon: true,
+      cellClassName: "spk-c-select",
       label: (
         <input
           type="checkbox"
@@ -330,6 +353,7 @@ export default function SparkleEntries({ mode = "inquiry" }) {
     return [
       selectCol,
       col("fullName", "Name", {
+        cellClassName: "spk-c-name",
         render: (row) => (
           <span className="sparkleInq__person">
             <ContactAvatar src={row.profileImage} name={row.fullName} size={38} />
@@ -340,7 +364,27 @@ export default function SparkleEntries({ mode = "inquiry" }) {
           </span>
         ),
       }),
+      ...(mode === "contact"
+        ? [
+            {
+              key: "tags",
+              label: "Source",
+              sortable: false,
+              cellClassName: "spk-c-source",
+              render: (row) => (
+                <span className="srcTags">
+                  {(row.tags || []).map((t) => (
+                    <span key={t} className={`srcTag srcTag--${t}`}>
+                      {TAG_LABEL[t] || t}
+                    </span>
+                  ))}
+                </span>
+              ),
+            },
+          ]
+        : []),
       col("whatsappNumber", "WhatsApp", {
+        cellClassName: "spk-c-wa",
         render: (row) => (
           <a href={`https://wa.me/91${row.whatsappNumber}`} target="_blank" rel="noreferrer">
             {row.whatsappNumber}
@@ -349,6 +393,7 @@ export default function SparkleEntries({ mode = "inquiry" }) {
       }),
       col("companyName", "Company", {
         sortable: false,
+        cellClassName: "spk-c-company",
         render: (row) =>
           row.companyName || row.designation ? (
             <span>
@@ -359,17 +404,19 @@ export default function SparkleEntries({ mode = "inquiry" }) {
             <span className="sparkleInq__muted">-</span>
           ),
       }),
-      col("companyCategory", "Category", { sortable: false, render: (row) => row.companyCategory || "-" }),
-      col("area", "Area", { render: (row) => row.area || "-" }),
+      col("companyCategory", "Category", { sortable: false, cellClassName: "spk-c-cat", render: (row) => row.companyCategory || "-" }),
+      col("area", "Area", { cellClassName: "spk-c-area", render: (row) => row.area || "-" }),
       col("references", "Reference", {
         sortable: false,
+        cellClassName: "spk-c-ref",
         render: (row) => (row.references?.length ? row.references.join(", ") : "-"),
       }),
-      col(cfg.dateKey, cfg.dateLabel, { render: (row) => formatDateTime(row[cfg.dateKey]) }),
+      col(cfg.dateKey, cfg.dateLabel, { cellClassName: "spk-c-date", render: (row) => formatDateTime(row[cfg.dateKey]) }),
       {
         key: "actions",
         label: "Action",
         sortable: false,
+        cellClassName: "spk-c-act",
         render: (row) => (
           <span className="sparkleInq__actions">
             <button type="button" className="sparkleInq__btn sparkleInq__btn--view" title="View" aria-label={`View ${row.fullName}`} onClick={() => setView(row)}>
@@ -384,7 +431,7 @@ export default function SparkleEntries({ mode = "inquiry" }) {
                   <FaTimes />
                 </button>
               </>
-            ) : (
+            ) : (row.tags || []).includes("sparkle") ? (
               <>
                 <button type="button" className="sparkleInq__btn sparkleInq__btn--back" title="Move back to Inquiry" aria-label={`Move ${row.fullName} back`} onClick={() => runAction(row, "back")}>
                   <FaUndo />
@@ -393,6 +440,8 @@ export default function SparkleEntries({ mode = "inquiry" }) {
                   <FaTrash />
                 </button>
               </>
+            ) : (
+              <span className="readOnly">Read only</span>
             )}
           </span>
         ),
@@ -410,11 +459,11 @@ export default function SparkleEntries({ mode = "inquiry" }) {
           { label: "Fit (Contact Book)", value: stats.fit, color: "#2f9e57" },
           { label: "Unfit", value: stats.unfit, color: "#d64545" },
         ]
-      : [{ label: "Contacts", value: stats.fit, color: "#2f9e57" }];
+      : [{ label: "Contacts", value: summary.all ?? stats.fit, color: "#2f9e57" }];
 
   return (
     <CommonListLayout
-      pageClassName="companyCategoryPage__page"
+      pageClassName={`companyCategoryPage__page spk spk--${mode}`}
       mainAreaClassName="companyCategoryPage__mainArea"
       contentClassName="companyCategoryPage__content"
       headerTitle={cfg.title}
@@ -494,6 +543,32 @@ export default function SparkleEntries({ mode = "inquiry" }) {
             <button type="button" className="sparkleInq__toolBtn" onClick={() => setSelected([])} disabled={bulkBusy}>
               Clear
             </button>
+          </div>
+        )}
+
+        {mode === "contact" && (
+          <div className="srcTabs" role="tablist">
+            {SOURCE_TABS.map((t) => {
+              const off = t.value && t.value !== "sparkle" && connected[t.value] === false;
+              return (
+                <button
+                  key={t.key}
+                  type="button"
+                  role="tab"
+                  aria-selected={source === t.value}
+                  className={`srcTab${source === t.value ? " srcTab--on" : ""}`}
+                  disabled={off}
+                  title={off ? "Not connected (add its database address in .env)" : undefined}
+                  onClick={() => {
+                    setSource(t.value);
+                    setCurrentPage(1);
+                  }}
+                >
+                  {t.label}
+                  <b>{summary[t.key] ?? 0}</b>
+                </button>
+              );
+            })}
           </div>
         )}
 
