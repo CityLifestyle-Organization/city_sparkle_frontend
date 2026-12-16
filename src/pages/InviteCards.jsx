@@ -833,6 +833,11 @@ export default function InviteCards() {
       <div className="contactPage__tableCard appCard">
         <div className="inviteCards__designStrip">
           <span className="inviteCards__designText">
+            {design?.activeEvent
+              ? design.eventTemplate
+                ? `Message: ${design.activeEvent.title} \u2192 template "${design.eventTemplate.name}" (change in Events). `
+                : `Active event: ${design.activeEvent.title} \u2192 default template (.env). Set one in Events. `
+              : "No active event \u2192 default template (.env). Create one in Events. "}
             {design?.hasDesign
               ? `Card design: ${design.originalName || "uploaded image"} (${design.width} x ${design.height}px)`
               : "No card design uploaded yet. Click Upload Card Design and choose your invitation card (JPG / PNG, max 15 MB)."}

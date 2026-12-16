@@ -23,6 +23,7 @@ const Login = lazy(() => import("./pages/Login"));
 // Admin panel
 const DashboardPage = lazy(() => import("./pages/DashboardPage"));
 const SparkleEntries = lazy(() => import("./pages/SparkleEntries"));
+const Events = lazy(() => import("./pages/Events"));
 const InviteCards = lazy(() => import("./pages/InviteCards"));
 const GuestCardDesign = lazy(() => import("./pages/GuestCardDesign"));
 const User = lazy(() => import("./pages/User"));
@@ -102,6 +103,7 @@ function App() {
               <Route path="/dashboard" element={<DashboardPage />} />
               <Route path="/inquiries" element={<SparkleEntries mode="inquiry" />} />
               <Route path="/contact-book" element={<SparkleEntries mode="contact" />} />
+              <Route path="/events" element={<Events />} />
               <Route path="/invite-cards" element={<InviteCards />} />
               <Route path="/guest-card-design" element={<GuestCardDesign />} />
               <Route path="/user" element={<User />} />
