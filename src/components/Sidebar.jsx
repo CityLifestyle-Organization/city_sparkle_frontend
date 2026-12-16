@@ -21,6 +21,11 @@ const menuItems = [
     path: '/dashboard',
   },
   {
+    label: 'Events',
+    icon: <FaCalendarAlt />,
+    path: '/events',
+  },
+  {
     label: 'Sparkle Inquiry',
     icon: <FaGem />,
     path: '/inquiries',
@@ -29,11 +34,6 @@ const menuItems = [
     label: 'Contact Book',
     icon: <FaUserFriends />,
     path: '/contact-book',
-  },
-  {
-    label: 'Events',
-    icon: <FaCalendarAlt />,
-    path: '/events',
   },
   {
     label: 'Invitation Cards',
