@@ -269,11 +269,11 @@ export default function EventForm() {
                     <div className="evRow">
                       <div className="evField">
                         <label className="evLabel" htmlFor="ev-tpl">Template name</label>
-                        <input id="ev-tpl" className="evInput" value={form.waInviteCardTemplate} onChange={setField("waInviteCardTemplate")} placeholder="approved template with IMAGE header" />
+                        <input id="ev-tpl" data-no-autocap="true" autoCapitalize="none" spellCheck={false} className="evInput" value={form.waInviteCardTemplate} onChange={setField("waInviteCardTemplate")} placeholder="approved template with IMAGE header" />
                       </div>
                       <div className="evField">
                         <label className="evLabel" htmlFor="ev-lang">Language</label>
-                        <input id="ev-lang" className="evInput" value={form.waInviteCardLanguage} onChange={setField("waInviteCardLanguage")} placeholder="en" />
+                        <input id="ev-lang" data-no-autocap="true" autoCapitalize="none" spellCheck={false} className="evInput" value={form.waInviteCardLanguage} onChange={setField("waInviteCardLanguage")} placeholder="en" />
                       </div>
                     </div>
 
