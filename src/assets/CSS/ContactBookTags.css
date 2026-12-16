@@ -1,0 +1,19 @@
+/* Sparkle Contact Book: Source tags, source tabs, photo zoom. */
+.srcTags { display: inline-flex; flex-wrap: wrap; gap: 4px; }
+.srcTag { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+.srcTag--sparkle { background: #fdeaf4; color: #b0307a; }
+.srcTag--cl { background: #fff1de; color: #a45a00; }
+.srcTag--creator { background: #e8efff; color: #2a4fb0; }
+.srcTag--lr { background: #e6f1ff; color: #1f5fa8; }
+.srcTag--cafe { background: #e3f6ec; color: #1c7a4a; }
+
+.srcTabs { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 14px 0; }
+.srcTab { border: 1px solid #d9deea; background: #fff; color: #1b2a4e; border-radius: 999px; padding: 6px 14px; font-size: 13px; font-weight: 600; cursor: pointer; }
+.srcTab b { margin-left: 6px; font-weight: 700; opacity: .75; }
+.srcTab--on { background: #1b2a4e; border-color: #1b2a4e; color: #fff; }
+.srcTab:disabled { opacity: .45; cursor: not-allowed; }
+
+.avatar--zoom { cursor: zoom-in; }
+.igLink { color: #c13584; font-weight: 600; text-decoration: none; word-break: break-all; }
+.igLink:hover { text-decoration: underline; }
+.readOnly { color: #8a8fa3; font-size: 12px; }

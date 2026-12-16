@@ -3,6 +3,8 @@ import { useOutletContext } from "react-router-dom";
 import { toast } from "react-toastify";
 import { api, errorText, fileUrl } from "../api";
 import Modal from "../components/Modal";
+import PhotoLightbox from "../components/PhotoLightbox";
+import "../assets/CSS/ContactBookTags.css";
 
 // ONE page used twice:
 //   mode="inquiry" -> Sparkle Inquiry : people waiting for a decision.  Actions: Fit / Unfit
@@ -18,7 +20,7 @@ const CONFIG = {
   },
   contact: {
     title: "Contact Book",
-    subtitle: "Everyone you marked Fit.",
+    subtitle: "Sparkle (marked Fit), Parv, City Lifestyle, Let's Run and Achieve contacts together.",
     endpoint: "/contact-book",
     empty: "No contacts yet. Mark an inquiry as Fit to add it here.",
     dateLabel: "Added",
@@ -29,11 +31,43 @@ const CONFIG = {
 const fmt = (d) =>
   d ? new Date(d).toLocaleString("en-IN", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "-";
 
-function Avatar({ entry, size = 40 }) {
+const SOURCE_TABS = [
+  { value: "", label: "All", key: "all" },
+  { value: "sparkle", label: "Sparkle", key: "sparkle" },
+  { value: "cl", label: "Parv", key: "cl" },
+  { value: "creator", label: "City Lifestyle", key: "creator" },
+  { value: "lr", label: "Let's Run", key: "lr" },
+  { value: "cafe", label: "Achieve", key: "cafe" },
+];
+const TAG_LABEL = { sparkle: "Sparkle", cl: "Parv", creator: "City Lifestyle", lr: "Let's Run", cafe: "Achieve" };
+
+function InstagramCell({ id }) {
+  if (!id) return "-";
+  return (
+    <a className="igLink" href={`https://instagram.com/${encodeURIComponent(id)}`} target="_blank" rel="noopener noreferrer">
+      @{id}
+    </a>
+  );
+}
+
+function Avatar({ entry, size = 40, zoom = false }) {
   const src = fileUrl(entry.profileImage);
+  const [open, setOpen] = useState(false);
+  const [broken, setBroken] = useState(false);
   const initials = (entry.fullName || "?").split(" ").map((w) => w[0]).slice(0, 2).join("").toUpperCase();
-  return src ? (
-    <img className="avatar" style={{ width: size, height: size }} src={src} alt={entry.fullName} />
+  return src && !broken ? (
+    <>
+      <img
+        className={`avatar${zoom ? " avatar--zoom" : ""}`}
+        style={{ width: size, height: size }}
+        src={src}
+        alt={entry.fullName}
+        title={zoom ? "Click to view photo" : undefined}
+        onError={() => setBroken(true)}
+        onClick={zoom ? () => setOpen(true) : undefined}
+      />
+      {open && <PhotoLightbox src={src} name={entry.fullName} onClose={() => setOpen(false)} />}
+    </>
   ) : (
     <span className="avatar avatar--ph" style={{ width: size, height: size, fontSize: size * 0.38 }}>{initials}</span>
   );
@@ -49,13 +83,14 @@ function Details({ e }) {
     ["Address", e.address],
     ["Email", e.email],
     ["Instagram", e.instagramId ? `https://instagram.com/${e.instagramId}` : ""],
+    ["Source", (e.tags || []).map((t) => TAG_LABEL[t] || t).join(", ")],
     ["References", (e.references || []).join(", ")],
     ["Submitted", fmt(e.createdAt)],
   ];
   return (
     <div className="details">
       <div className="details__top">
-        <Avatar entry={e} size={72} />
+        <Avatar entry={e} size={72} zoom />
         <h4>{e.fullName}</h4>
       </div>
       <dl>
@@ -83,6 +118,9 @@ export default function EntriesPage({ mode }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
   const [reload, setReload] = useState(0);
+  const [source, setSource] = useState("");
+  const [summary, setSummary] = useState({ all: 0 });
+  const [connected, setConnected] = useState({});
   const [view, setView] = useState(null);
   const [confirm, setConfirm] = useState(null); // { entry, action }
   const [busy, setBusy] = useState(false);
@@ -92,6 +130,7 @@ export default function EntriesPage({ mode }) {
     setPage(1);
     setSearchText("");
     setSearch("");
+    setSource("");
   }, [mode]);
 
   useEffect(() => {
@@ -106,9 +145,11 @@ export default function EntriesPage({ mode }) {
     let cancelled = false;
     setLoading(true);
     api
-      .get(cfg.endpoint, { params: { page, limit, search } })
+      .get(cfg.endpoint, { params: { page, limit, search, ...(mode === "contact" && source ? { source } : {}) } })
       .then((res) => {
         if (cancelled) return;
+        if (res.data.summary) setSummary(res.data.summary);
+        if (res.data.connected) setConnected(res.data.connected);
         setRows(res.data.data);
         setPagination(res.data.pagination);
         setError(false);
@@ -120,7 +161,7 @@ export default function EntriesPage({ mode }) {
     return () => {
       cancelled = true;
     };
-  }, [cfg.endpoint, page, limit, search, reload]);
+  }, [cfg.endpoint, mode, page, limit, search, source, reload]);
 
   const run = async () => {
     const { entry, action } = confirm;
@@ -164,7 +205,7 @@ export default function EntriesPage({ mode }) {
           { label: "Fit (Contact Book)", value: stats.fit, color: "#2f9e57" },
           { label: "Unfit", value: stats.unfit, color: "#d64545" },
         ]
-      : [{ label: "Contacts", value: stats.fit, color: "#2f9e57" }];
+      : [{ label: "Contacts", value: summary.all ?? stats.fit, color: "#2f9e57" }];
 
   return (
     <div className="page">
@@ -195,12 +236,37 @@ export default function EntriesPage({ mode }) {
           </label>
         </div>
 
+        {mode === "contact" && (
+          <div className="srcTabs" role="tablist">
+            {SOURCE_TABS.map((t) => (
+              <button
+                key={t.key}
+                type="button"
+                role="tab"
+                aria-selected={source === t.value}
+                className={`srcTab${source === t.value ? " srcTab--on" : ""}`}
+                disabled={t.value && t.value !== "sparkle" && connected[t.value] === false}
+                title={t.value && t.value !== "sparkle" && connected[t.value] === false ? "Not connected (add its database address in .env)" : undefined}
+                onClick={() => {
+                  setSource(t.value);
+                  setPage(1);
+                }}
+              >
+                {t.label}
+                <b>{summary[t.key] ?? 0}</b>
+              </button>
+            ))}
+          </div>
+        )}
+
         <div className="tableWrap">
           <table className="table">
             <thead>
               <tr>
                 <th>#</th>
                 <th>Name</th>
+                <th>Instagram Link</th>
+                {mode === "contact" && <th>Source</th>}
                 <th>WhatsApp</th>
                 <th>Company</th>
                 <th>Category</th>
@@ -212,21 +278,31 @@ export default function EntriesPage({ mode }) {
             </thead>
             <tbody>
               {loading && rows.length === 0 ? (
-                <tr><td colSpan={9} className="empty">Loading...</td></tr>
+                <tr><td colSpan={mode === "contact" ? 11 : 10} className="empty">Loading...</td></tr>
               ) : error ? (
-                <tr><td colSpan={9} className="empty empty--err">Could not load data. <button className="btn btn--link" onClick={() => setReload((n) => n + 1)}>Retry</button></td></tr>
+                <tr><td colSpan={mode === "contact" ? 11 : 10} className="empty empty--err">Could not load data. <button className="btn btn--link" onClick={() => setReload((n) => n + 1)}>Retry</button></td></tr>
               ) : rows.length === 0 ? (
-                <tr><td colSpan={9} className="empty">{search ? "No results found." : cfg.empty}</td></tr>
+                <tr><td colSpan={mode === "contact" ? 11 : 10} className="empty">{search ? "No results found." : cfg.empty}</td></tr>
               ) : (
                 rows.map((r, i) => (
                   <tr key={r._id}>
                     <td>{(pagination.page - 1) * pagination.limit + i + 1}</td>
                     <td>
                       <div className="who">
-                        <Avatar entry={r} />
+                        <Avatar entry={r} zoom />
                         <button className="btn btn--link who__name" onClick={() => setView(r)}>{r.fullName}</button>
                       </div>
                     </td>
+                    <td><InstagramCell id={r.instagramId} /></td>
+                    {mode === "contact" && (
+                      <td>
+                        <span className="srcTags">
+                          {(r.tags || []).map((t) => (
+                            <span key={t} className={`srcTag srcTag--${t}`}>{TAG_LABEL[t] || t}</span>
+                          ))}
+                        </span>
+                      </td>
+                    )}
                     <td><a href={`https://wa.me/91${r.whatsappNumber}`} target="_blank" rel="noreferrer">{r.whatsappNumber}</a></td>
                     <td>{r.companyName || "-"}{r.designation && <small>{r.designation}</small>}</td>
                     <td>{r.companyCategory || "-"}</td>
@@ -240,11 +316,13 @@ export default function EntriesPage({ mode }) {
                           <button className="btn btn--sm btn--ok" onClick={() => setConfirm({ entry: r, action: "fit" })}>Fit</button>
                           <button className="btn btn--sm btn--danger" onClick={() => setConfirm({ entry: r, action: "unfit" })}>Unfit</button>
                         </>
-                      ) : (
+                      ) : (r.tags || []).includes("sparkle") ? (
                         <>
                           <button className="btn btn--sm btn--light" onClick={() => setConfirm({ entry: r, action: "back" })}>Move back</button>
                           <button className="btn btn--sm btn--danger" onClick={() => setConfirm({ entry: r, action: "delete" })}>Delete</button>
                         </>
+                      ) : (
+                        <span className="readOnly">Other app</span>
                       )}
                     </td>
                   </tr>

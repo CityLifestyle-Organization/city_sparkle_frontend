@@ -93,7 +93,9 @@ export default function PublicSparkleForm() {
     else if (!isMobile(form.whatsappNumber)) er.whatsappNumber = "Enter a valid 10-digit mobile number (91 optional).";
     if (!form.companyCategory) er.companyCategory = "Company Category is required.";
     if (!form.area.trim()) er.area = "Area is required.";
-    if (!isInstagram(form.instagramId)) er.instagramId = "Enter a valid Instagram profile link or username.";
+    // Instagram is COMPULSORY.
+    if (!form.instagramId.trim()) er.instagramId = "Instagram Link is required.";
+    else if (!isInstagram(form.instagramId)) er.instagramId = "Enter a valid Instagram profile link or username.";
     if (form.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) er.email = "Enter a valid email address.";
     // A reference typed but not yet added still counts.
     if (!refs.length && !refText.trim()) er.references = "At least one Reference is required.";
@@ -186,7 +188,7 @@ export default function PublicSparkleForm() {
               <Field error={errors.area} label="Area" required>
                 <input value={form.area} onChange={set("area")} placeholder="Area" />
               </Field>
-              <Field error={errors.instagramId} label="Instagram Profile Link">
+              <Field error={errors.instagramId} label="Instagram Profile Link" required>
                 <input value={form.instagramId} onChange={set("instagramId")} placeholder="https://instagram.com/username" />
               </Field>
               <Field error={errors.photo} label="Profile Photo">
