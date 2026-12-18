@@ -41,6 +41,8 @@ const menuItems = [
     submenu: [
       // WhatsApp invitation cards (name only).
       { label: 'Invitation Cards', path: '/invite-cards' },
+      // Same card + a unique QR under it (scanned at the gate).
+      { label: 'Invitation QR Cards', path: '/invite-qr-cards' },
       // Guest card link design (guest adds own photo + name).
       { label: 'Guest Card', path: '/guest-card-design' },
     ],

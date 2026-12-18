@@ -56,9 +56,22 @@ export default function PublicSparkleForm() {
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(null); // success message
   const fileRef = useRef(null);
+  // Admin can close the form: { open: boolean, message } (null = still checking).
+  const [state, setState] = useState(null);
 
   useEffect(() => {
     document.title = "City Sparkle";
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    publicApi
+      .get("/public/sparkle/status")
+      .then((res) => !cancelled && setState(res.data?.data || { open: true }))
+      .catch(() => !cancelled && setState({ open: true })); // never block people if the check fails
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const preview = useMemo(() => (photo ? URL.createObjectURL(photo) : ""), [photo]);
@@ -123,6 +136,11 @@ export default function PublicSparkleForm() {
       const res = await publicApi.post("/public/sparkle", fd);
       setDone(res.data.message);
     } catch (err) {
+      // Closed by the admin while the person was filling the form.
+      if (err?.response?.status === 403 && err?.response?.data?.closed) {
+        setState({ open: false, message: err.response.data.message });
+        return;
+      }
       const fieldErrors = err?.response?.data?.errors;
       if (fieldErrors) setErrors(fieldErrors);
       else setErrors({ form: errorText(err, "Could not submit. Please try again.") });
@@ -148,7 +166,13 @@ export default function PublicSparkleForm() {
       </header>
 
       <main className="pub__body">
-        {done ? (
+        {state === null ? null : state.open === false && !done ? (
+          <div className="pf pf--done pf--closed">
+            <div className="pf__badge">★</div>
+            <h2>Form Closed</h2>
+            <p>{state.message || "This form is currently closed. Please check back later."}</p>
+          </div>
+        ) : done ? (
           <div className="pf pf--done">
             <div className="pf__badge">★</div>
             <h2>Thank You!</h2>

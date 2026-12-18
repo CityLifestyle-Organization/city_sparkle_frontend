@@ -23,6 +23,7 @@ import "../assets/CSS/CompanyCategory.css";
 import "../assets/CSS/SparkleInquiry.css";
 import "../assets/CSS/ContactBookTags.css";
 import "../assets/CSS/SparkleTheme.css"; // Sparkle logo colours + responsive layout
+import "../assets/CSS/SparkleFormSwitch.css";
 
 const ROWS_PER_PAGE_OPTIONS = [5, 10, 20, 50, 100].map((n) => ({ value: n, label: String(n) }));
 ROWS_PER_PAGE_OPTIONS.push(ALL_ROWS_OPTION);
@@ -105,7 +106,7 @@ function Details({ entry, onClose }) {
           </button>
         </div>
         <div className="sparkleInq__modalPerson">
-          <ContactAvatar src={entry.profileImage} name={entry.fullName} size={72} />
+          <ContactAvatar src={entry.profileImage} name={entry.fullName} size={72} zoom />
           <h4>{entry.fullName}</h4>
         </div>
         <dl className="sparkleInq__modalGrid">
@@ -159,6 +160,9 @@ export default function SparkleEntries({ mode = "inquiry" }) {
   const [selected, setSelected] = useState([]); // ids ticked in the table (current page)
   const [exporting, setExporting] = useState(false);
   const [bulkBusy, setBulkBusy] = useState(false);
+  // Public /sparkle form: open / closed (Inquiry page only).
+  const [formOpen, setFormOpen] = useState(null); // null = still loading
+  const [formBusy, setFormBusy] = useState(false);
 
   const refresh = useCallback(() => setRefreshKey((k) => k + 1), []);
 
@@ -215,6 +219,42 @@ export default function SparkleEntries({ mode = "inquiry" }) {
       setExporting(false);
     }
   }, [exporting, search, selected, cfg.endpoint, mode, tab, source, categoryFilter, referenceFilter]);
+
+  useEffect(() => {
+    if (mode !== "inquiry") return undefined;
+    let cancelled = false;
+    api
+      .get("/sparkle-form", { silent: true })
+      .then((res) => !cancelled && setFormOpen(res.data?.data?.formOpen !== false))
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [mode]);
+
+  const toggleForm = useCallback(async () => {
+    if (formBusy || formOpen === null) return;
+    const next = !formOpen;
+    const ok = await confirmDialog({
+      title: next ? "Open the form?" : "Close the form?",
+      text: next
+        ? "People will be able to submit the City Sparkle form again."
+        : "People who open the form will see a closed message and cannot submit.",
+      confirmText: next ? "Yes, open" : "Yes, close",
+      tone: next ? "info" : "danger",
+    });
+    if (!ok) return;
+    setFormBusy(true);
+    try {
+      const res = await api.put("/sparkle-form", { formOpen: next });
+      setFormOpen(res.data?.data?.formOpen !== false);
+      showSuccess(res.data?.message || "Saved.");
+    } catch (err) {
+      showError(getErrorText(err, "Could not change the form."));
+    } finally {
+      setFormBusy(false);
+    }
+  }, [formBusy, formOpen]);
 
   // Switching Inquiry <-> Contact Book starts a fresh list.
   useEffect(() => {
@@ -381,7 +421,7 @@ export default function SparkleEntries({ mode = "inquiry" }) {
         cellClassName: "spk-c-name",
         render: (row) => (
           <span className="sparkleInq__person">
-            <ContactAvatar src={row.profileImage} name={row.fullName} size={38} />
+            <ContactAvatar src={row.profileImage} name={row.fullName} size={38} zoom />
             <span>
               {row.fullName}
             </span>
@@ -512,6 +552,28 @@ export default function SparkleEntries({ mode = "inquiry" }) {
         title={cfg.title}
         titleClassName="companyCategoryPage__pageTitle"
         titleStyle={{ textAlign: "start", display: "block" }}
+        leftWrapperClassName="sparkleInq__headLeft"
+        actions={
+          mode === "inquiry" && formOpen !== null ? (
+            <div className="formSwitch">
+              <span className="formSwitch__label">
+                Form: <b className={formOpen ? "formSwitch__on" : "formSwitch__off"}>{formOpen ? "Open" : "Closed"}</b>
+              </span>
+              <button
+                type="button"
+                className={`formSwitch__btn${formOpen ? " formSwitch__btn--on" : ""}`}
+                role="switch"
+                aria-checked={formOpen}
+                aria-label={formOpen ? "Close the form" : "Open the form"}
+                title={formOpen ? "Click to close the form" : "Click to open the form"}
+                disabled={formBusy}
+                onClick={toggleForm}
+              >
+                <span className="formSwitch__knob" />
+              </button>
+            </div>
+          ) : null
+        }
         breadcrumb={
           <div className="companyCategoryPage__breadcrumb">
             <Link to="/dashboard" className="appBreadcrumbLink">Dashboard</Link>

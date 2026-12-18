@@ -37,3 +37,12 @@
 .contactInstagramLink:hover {
   text-decoration: underline;
 }
+
+/* Photo that opens big on click (zoom prop) */
+.contactAvatar--zoom {
+  cursor: zoom-in;
+}
+
+.contactAvatar--zoom:hover {
+  box-shadow: 0 0 0 2px #ec4899;
+}
