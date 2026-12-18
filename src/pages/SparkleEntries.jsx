@@ -24,6 +24,7 @@ import "../assets/CSS/SparkleInquiry.css";
 import "../assets/CSS/ContactBookTags.css";
 import "../assets/CSS/SparkleTheme.css"; // Sparkle logo colours + responsive layout
 import "../assets/CSS/SparkleFormSwitch.css";
+import "../assets/CSS/SourceTagColors.css";
 
 const ROWS_PER_PAGE_OPTIONS = [5, 10, 20, 50, 100].map((n) => ({ value: n, label: String(n) }));
 ROWS_PER_PAGE_OPTIONS.push(ALL_ROWS_OPTION);
@@ -53,11 +54,11 @@ const CONFIG = {
 // Contact Book = Sparkle (marked Fit) + Parv + City Lifestyle + Let's Run + Achieve.
 const SOURCE_TABS = [
   { value: "", label: "All", key: "all" },
-  { value: "sparkle", label: "Sparkle", key: "sparkle" },
   { value: "cl", label: "Parv", key: "cl" },
-  { value: "creator", label: "City Lifestyle", key: "creator" },
-  { value: "lr", label: "Let's Run", key: "lr" },
   { value: "cafe", label: "Achieve", key: "cafe" },
+  { value: "lr", label: "Let's Run", key: "lr" },
+  { value: "creator", label: "City Lifestyle", key: "creator" },
+  { value: "sparkle", label: "Sparkle", key: "sparkle" },
 ];
 const TAG_LABEL = { sparkle: "Sparkle", cl: "Parv", creator: "City Lifestyle", lr: "Let's Run", cafe: "Achieve" };
 
