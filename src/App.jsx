@@ -23,6 +23,7 @@ const Login = lazy(() => import("./pages/Login"));
 // Admin panel
 const DashboardPage = lazy(() => import("./pages/DashboardPage"));
 const SparkleEntries = lazy(() => import("./pages/SparkleEntries"));
+const CompanyCategory = lazy(() => import("./pages/CompanyCategory"));
 const Events = lazy(() => import("./pages/Events"));
 const EventForm = lazy(() => import("./pages/EventForm"));
 const InviteCards = lazy(() => import("./pages/InviteCards"));
@@ -104,6 +105,7 @@ function App() {
             <Route element={<ProtectedRoute adminOnly />}>
               <Route path="/dashboard" element={<DashboardPage />} />
               <Route path="/inquiries" element={<SparkleEntries mode="inquiry" />} />
+              <Route path="/company-categories" element={<CompanyCategory />} />
               <Route path="/contact-book" element={<SparkleEntries mode="contact" />} />
               <Route path="/events" element={<Events />} />
               <Route path="/events/create" element={<EventForm />} />

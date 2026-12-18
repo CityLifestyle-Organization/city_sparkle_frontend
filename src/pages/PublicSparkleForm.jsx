@@ -3,8 +3,6 @@ import { publicApi, errorText } from "../api/sparkleApi";
 import "../assets/CSS/SparkleForm.css";
 import logo from "../assets/logo.png";
 
-const CATEGORIES = ["Gen Z Influencers", "Influencers & Content Creators"];
-
 const EMPTY = {
   fullName: "",
   whatsappNumber: "",
@@ -58,6 +56,8 @@ export default function PublicSparkleForm() {
   const fileRef = useRef(null);
   // Admin can close the form: { open: boolean, message } (null = still checking).
   const [state, setState] = useState(null);
+  // Company Category dropdown = categories added by the admin in the panel.
+  const [categories, setCategories] = useState([]);
 
   useEffect(() => {
     document.title = "City Sparkle";
@@ -69,6 +69,17 @@ export default function PublicSparkleForm() {
       .get("/public/sparkle/status")
       .then((res) => !cancelled && setState(res.data?.data || { open: true }))
       .catch(() => !cancelled && setState({ open: true })); // never block people if the check fails
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    publicApi
+      .get("/public/sparkle/categories")
+      .then((res) => !cancelled && setCategories(Array.isArray(res.data?.data) ? res.data.data : []))
+      .catch(() => !cancelled && setCategories([]));
     return () => {
       cancelled = true;
     };
@@ -201,7 +212,7 @@ export default function PublicSparkleForm() {
               <Field error={errors.companyCategory} label="Company Category" required full>
                 <select value={form.companyCategory} onChange={set("companyCategory")}>
                   <option value="">Select category</option>
-                  {CATEGORIES.map((c) => (
+                  {categories.map((c) => (
                     <option key={c} value={c}>{c}</option>
                   ))}
                 </select>

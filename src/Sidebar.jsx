@@ -8,7 +8,7 @@ import {
   MdKeyboardArrowDown,
 } from 'react-icons/md';
 
-import { FaUsers, FaUserFriends, FaEnvelopeOpenText, FaGem, FaCalendarAlt } from 'react-icons/fa';
+import { FaUsers, FaUserFriends, FaEnvelopeOpenText, FaGem, FaCalendarAlt, FaTags } from 'react-icons/fa';
 
 import '../assets/CSS/Sidebar.css';
 // City Sparkle logo (same place the City Lifestyle logo sits in the original panel).
@@ -34,6 +34,11 @@ const menuItems = [
     label: 'Contact Book',
     icon: <FaUserFriends />,
     path: '/contact-book',
+  },
+  {
+    label: 'Company Category',
+    icon: <FaTags />,
+    path: '/company-categories',
   },
   {
     label: 'Invitation Cards',
