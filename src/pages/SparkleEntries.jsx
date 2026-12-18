@@ -154,8 +154,9 @@ export default function SparkleEntries({ mode = "inquiry" }) {
   const [rowsPerPage, setRowsPerPage] = useState(10);
   const [searchTerm, setSearchTerm] = useState("");
   const [search, setSearch] = useState("");
-  const [sortBy, setSortBy] = useState(cfg.dateKey);
-  const [sortOrder, setSortOrder] = useState("desc");
+  // Contact Book = Full Name A -> Z by default; Sparkle Inquiry = newest first. Click a heading to change.
+  const [sortBy, setSortBy] = useState(mode === "contact" ? "fullName" : cfg.dateKey);
+  const [sortOrder, setSortOrder] = useState(mode === "contact" ? "asc" : "desc");
   const [refreshKey, setRefreshKey] = useState(0);
   const [view, setView] = useState(null);
   const [selected, setSelected] = useState([]); // ids ticked in the table (current page)
@@ -197,12 +198,12 @@ export default function SparkleEntries({ mode = "inquiry" }) {
     [selected, bulkBusy, rows.length, currentPage, refresh]
   );
 
-  // Excel report: the ticked rows if any are ticked, otherwise everything matching the search.
+  // CSV report: the ticked rows if any are ticked, otherwise everything matching the search.
   const handleExport = useCallback(async () => {
     if (exporting) return;
     setExporting(true);
     try {
-      const params = { search };
+      const params = { search, sortBy, sortOrder };
       if (mode === "inquiry") params.status = tab;
       if (mode === "contact") {
         if (source) params.source = source;
@@ -212,14 +213,14 @@ export default function SparkleEntries({ mode = "inquiry" }) {
       if (selected.length) params.ids = selected.join(",");
       const res = await api.get(`${cfg.endpoint}/export`, { params, responseType: "blob", timeout: 120000 });
       const stamp = new Date().toISOString().slice(0, 10);
-      saveBlob(res.data, `${mode === "inquiry" ? "sparkle-inquiry" : "sparkle-contact-book"}-${stamp}.xlsx`);
+      saveBlob(new Blob([res.data], { type: "text/csv;charset=utf-8" }), `${mode === "inquiry" ? "sparkle-inquiry" : "sparkle-contact-book"}-${stamp}.csv`);
       showSuccess("Report exported.");
     } catch (err) {
       showError("Failed to export the report.");
     } finally {
       setExporting(false);
     }
-  }, [exporting, search, selected, cfg.endpoint, mode, tab, source, categoryFilter, referenceFilter]);
+  }, [exporting, search, sortBy, sortOrder, selected, cfg.endpoint, mode, tab, source, categoryFilter, referenceFilter]);
 
   useEffect(() => {
     if (mode !== "inquiry") return undefined;
@@ -418,6 +419,14 @@ export default function SparkleEntries({ mode = "inquiry" }) {
 
     return [
       selectCol,
+      {
+        // Serial number 1, 2, 3 ... continues on the next pages (page 2 of 10 rows starts at 11).
+        key: "serial",
+        label: "No.",
+        sortable: false,
+        hideSortIcon: true,
+        render: (row, rowIndex) => (currentPage - 1) * rowsPerPage + rowIndex + 1,
+      },
       col("fullName", "Name", {
         cellClassName: "spk-c-name",
         render: (row) => (
@@ -526,7 +535,7 @@ export default function SparkleEntries({ mode = "inquiry" }) {
         ),
       },
     ];
-  }, [renderSortableHeader, runAction, mode, tab, cfg.dateKey, cfg.dateLabel, allOnPageSelected, toggleAll, toggleOne, selected, rows.length]);
+  }, [renderSortableHeader, runAction, mode, tab, cfg.dateKey, cfg.dateLabel, allOnPageSelected, toggleAll, toggleOne, selected, rows.length, currentPage, rowsPerPage]);
 
   const startIndex = (currentPage - 1) * rowsPerPage;
   const endIndex = Math.min(startIndex + rows.length, total);
@@ -707,7 +716,7 @@ export default function SparkleEntries({ mode = "inquiry" }) {
             disabled={exporting || total === 0}
           >
             <FaFileExcel />
-            {exporting ? "Exporting..." : selected.length ? `Export selected (${selected.length})` : "Export report"}
+            {exporting ? "Exporting..." : selected.length ? `Export CSV (${selected.length})` : "Export CSV"}
           </button>
         </div>
 
