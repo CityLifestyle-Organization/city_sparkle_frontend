@@ -13,7 +13,9 @@ import "../assets/CSS/MultiSelectFilter.css";
  *   options: { value, label }[]
  *   placeholder: text shown when nothing is ticked (e.g. "All References")
  */
-export default function MultiSelectFilter({ value = [], onChange, options = [], placeholder = "All", className = "" }) {
+export default function MultiSelectFilter({ value: rawValue = [], onChange, options = [], placeholder = "All", className = "" }) {
+  // Always work with an array (an old page may still pass "" / a single string).
+  const value = Array.isArray(rawValue) ? rawValue : rawValue ? [rawValue] : [];
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const rootRef = useRef(null);
