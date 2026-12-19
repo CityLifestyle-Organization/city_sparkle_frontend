@@ -1,5 +1,6 @@
 import { HiOutlineMenu, HiOutlineLogout } from "react-icons/hi";
 import "../assets/CSS/Header.css";
+import ApkDownloadButton from "./ApkDownloadButton";
 import { useEffect } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { useNavigate } from "react-router-dom";
@@ -69,8 +70,8 @@ export default function Header({ title = "Dashboard" }) {
     // Clear local auth state
     dispatch(clearAuth());
 
-    // Navigate without page refresh
-    navigate("/", { replace: true });
+    // After logout go straight to the login page (not the home page)
+    navigate("/login", { replace: true });
   };
 
   return (
@@ -90,6 +91,9 @@ export default function Header({ title = "Dashboard" }) {
         <span className="pageTitle">{title}</span>
 
         <div className="headerRight">
+          {/* Download the Android app */}
+          <ApkDownloadButton />
+
           {/* Logout */}
           <button
             type="button"

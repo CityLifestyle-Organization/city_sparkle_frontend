@@ -1,4 +1,5 @@
 import "../assets/CSS/SparkleHome.css";
+import ApkDownloadButton from "../components/ApkDownloadButton";
 // Logo lives in /public (served as-is), so it is a plain URL, not an import.
 const logo = "/assets/images/city-lifestyle/logo.png";
 
@@ -21,11 +22,14 @@ export default function Home() {
             <img src={logo} alt="City Lifestyle" width="122" height="52" />
           </a>
 
-          <a target="_blank" rel="noreferrer" href="https://wa.me/919173351269">
-            <button className="cl-cta cl-reveal" style={{ "--delay": ".1s" }}>
-              Contact Us
-            </button>
-          </a>
+          <div className="cl-header-actions">
+            <ApkDownloadButton />
+            <a target="_blank" rel="noreferrer" href="https://wa.me/919173351269">
+              <button className="cl-cta cl-reveal" style={{ "--delay": ".1s" }}>
+                Contact Us
+              </button>
+            </a>
+          </div>
         </div>
       </header>
 
