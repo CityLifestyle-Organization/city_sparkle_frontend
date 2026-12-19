@@ -6,6 +6,7 @@ import CommonListLayout from "../components/CommonListLayout";
 import CommonPageHeader from "../components/CommonPageHeader";
 import CommonSearch from "../components/CommonSearch";
 import CommonSelect from "../components/CommonSelect";
+import MultiSelectFilter from "../components/MultiSelectFilter";
 import CommonTable from "../components/CommonTable";
 import CommonPagination from "../components/CommonPagination";
 import { ContactAvatar } from "../components/ContactAvatar";
@@ -144,8 +145,9 @@ export default function SparkleEntries({ mode = "inquiry" }) {
   const [tab, setTab] = useState("pending"); // Inquiry tab: "pending" | "unfit"
   const [summary, setSummary] = useState({ all: null });
   const [connected, setConnected] = useState({});
-  const [categoryFilter, setCategoryFilter] = useState("");
-  const [referenceFilter, setReferenceFilter] = useState("");
+  // Several categories / references can be ticked at once (empty = all).
+  const [categoryFilter, setCategoryFilter] = useState([]);
+  const [referenceFilter, setReferenceFilter] = useState([]);
   const [filterOpts, setFilterOpts] = useState({ categories: [], references: [] });
   const [loading, setLoading] = useState(true);
   const [listError, setListError] = useState(false);
@@ -205,11 +207,9 @@ export default function SparkleEntries({ mode = "inquiry" }) {
     try {
       const params = { search, sortBy, sortOrder };
       if (mode === "inquiry") params.status = tab;
-      if (mode === "contact") {
-        if (source) params.source = source;
-        if (categoryFilter) params.category = categoryFilter;
-        if (referenceFilter) params.reference = referenceFilter;
-      }
+      if (mode === "contact" && source) params.source = source;
+      if (categoryFilter.length) params.category = categoryFilter.join("||");
+      if (referenceFilter.length) params.reference = referenceFilter.join("||");
       if (selected.length) params.ids = selected.join(",");
       const res = await api.get(`${cfg.endpoint}/export`, { params, responseType: "blob", timeout: 120000 });
       const stamp = new Date().toISOString().slice(0, 10);
@@ -288,7 +288,7 @@ export default function SparkleEntries({ mode = "inquiry" }) {
     setLoading(true);
 
     api
-      .get(cfg.endpoint, { params: { page: currentPage, limit: rowsPerPage, search, sortBy, sortOrder, ...(mode === "inquiry" ? { status: tab } : {}), ...(mode === "contact" ? { ...(source ? { source } : {}), ...(categoryFilter ? { category: categoryFilter } : {}), ...(referenceFilter ? { reference: referenceFilter } : {}) } : {}) } })
+      .get(cfg.endpoint, { params: { page: currentPage, limit: rowsPerPage, search, sortBy, sortOrder, ...(mode === "inquiry" ? { status: tab } : {}), ...(mode === "contact" && source ? { source } : {}), ...(categoryFilter.length ? { category: categoryFilter.join("||") } : {}), ...(referenceFilter.length ? { reference: referenceFilter.join("||") } : {}) } })
       .then((res) => {
         if (cancelled) return;
         const body = res.data || {};
@@ -318,16 +318,18 @@ export default function SparkleEntries({ mode = "inquiry" }) {
 
   // Options of the Category / Reference dropdowns (Contact Book only).
   useEffect(() => {
-    if (mode !== "contact") return undefined;
     let cancelled = false;
     api
-      .get("/contact-book/filters", { silent: true })
+      .get(mode === "contact" ? "/contact-book/filters" : "/inquiries/filters", {
+        silent: true,
+        ...(mode === "inquiry" ? { params: { status: tab } } : {}),
+      })
       .then((res) => !cancelled && setFilterOpts(res.data?.data || { categories: [], references: [] }))
       .catch(() => {});
     return () => {
       cancelled = true;
     };
-  }, [mode, refreshKey]);
+  }, [mode, tab, refreshKey]);
 
   const handleSort = useCallback((field) => {
     setSortBy((prevField) => {
@@ -684,30 +686,28 @@ export default function SparkleEntries({ mode = "inquiry" }) {
             }}
           />
 
-          {mode === "contact" && (
-            <>
-              <CommonSelect
-                className="companyCategoryPage__rowsSelect spk-filter"
-                value={categoryFilter}
-                onChange={(e) => {
-                  setCategoryFilter(e.target.value);
-                  setCurrentPage(1);
-                }}
-                placeholder="All Company Categories"
-                options={filterOpts.categories.map((c) => ({ value: c, label: c }))}
-              />
-              <CommonSelect
-                className="companyCategoryPage__rowsSelect spk-filter"
-                value={referenceFilter}
-                onChange={(e) => {
-                  setReferenceFilter(e.target.value);
-                  setCurrentPage(1);
-                }}
-                placeholder="All References"
-                options={filterOpts.references.map((r) => ({ value: r, label: r }))}
-              />
-            </>
-          )}
+          <MultiSelectFilter
+            className="spk-filter"
+            value={categoryFilter}
+            onChange={(v) => {
+              setCategoryFilter(v);
+              setCurrentPage(1);
+              setSelected([]);
+            }}
+            placeholder="All Company Categories"
+            options={filterOpts.categories.map((c) => ({ value: c, label: c }))}
+          />
+          <MultiSelectFilter
+            className="spk-filter"
+            value={referenceFilter}
+            onChange={(v) => {
+              setReferenceFilter(v);
+              setCurrentPage(1);
+              setSelected([]);
+            }}
+            placeholder="All References"
+            options={filterOpts.references.map((r) => ({ value: r, label: r }))}
+          />
 
           <button
             type="button"
